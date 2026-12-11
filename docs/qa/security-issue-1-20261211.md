@@ -1,0 +1,59 @@
+# Issue #1 セキュリティ調査・検証記録
+
+2026-12-11 23:12 JST に調査を開始した。対象は [`deyama-it/sauna_itta` の Issue #1](https://github.com/deyama-it/sauna_itta/issues/1) と、開始時の `main` のコミット `8a93e4b2c1b171d0fae24487eae32578b2c93414`。旧オーナー名のリモートは現オーナー名に転送され、両方の `main` が同一のコミットであることを確認した。先行のオープン PR はなかった。
+
+対象はユーザーが指定した PC-1 の開発ツールと、React Native / Expo SDK 56 の npm ロックファイル。直接・間接依存と devDependencies を含む全体、devDependencies を除いた範囲をそれぞれ npm レジストリで監査した。開発ツールの Expo CLI や Metro も `expo` 経由で通常依存に含まれる。件数は npm が示すパッケージ指摘の数で、CVE の数や利用者が受ける影響件数とは異なる。
+
+## PC-1 の判定
+
+| 対象 | 判定と根拠 |
+| --- | --- |
+| Node.js `24.22.1` | 24 系は LTS。11 月の修正版 `24.22.3` と 12 月の修正版 `24.24.0` より古い。12 月公式告知の 24 系への影響は最高 High。TLS、権限モデル、または同梱部品の該当経路を利用した場合に影響し得る。 [11 月の公式告知](https://nodejs.org/en/blog/vulnerability/november-2026-security-releases/)・[12 月の公式告知](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases) |
+| npm `12.2.1` | 通常の PATH で実測。プロジェクト自身に npm のバージョン指定はない。npm 本体の全同梱依存の監査は未実施。 [npm CLI の変更履歴](https://github.com/npm/cli/blob/latest/CHANGELOG.md) |
+| Git `2.56.1.windows.2`、GitHub CLI `2.106.1` | 確認した Git の配布版と、GitHub CLI の 11 月セキュリティ修正 `2.106.0` 以降に該当する。 [Git 配布ページ](https://git-scm.com/downloads/)・[GitHub CLI リリース](https://github.com/cli/cli/releases) |
+
+React Native `0.85.3` と Metro `0.84.4` が要求する Node.js 24 系の範囲は `^24.3.0` で、`24.24.0` は範囲内にある。公式 Windows x64 ZIP で `24.24.0` を起動し、SHA-256 は公式 `SHASUMS256.txt` の `97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc` と一致した。通常環境への更新は、最初の公式 MSI 実行が既存版の置換権限不足（MSI `1603` / `1730`）で失敗し、管理者としての起動も Windows で取り消された。通常の PATH を再測定した結果は Node.js `24.22.1` / npm `12.2.1`。PC 全体の Node.js 対応は未完了。 [Node.js 24.24.0 LTS](https://nodejs.org/en/blog/release/v24.24.0)
+
+## 依存関係の対応
+
+| 監査範囲 | 更新前 | 更新後 |
+| --- | --- | --- |
+| 全依存 | 28 件（Critical 2、High 17、Moderate 8、Low 1） | 7 件（High 4、Moderate 3） |
+| `--omit=dev` | 27 件（Critical 2、High 17、Moderate 8） | 7 件（High 4、Moderate 3） |
+
+`npm update` で指摘された依存とその親を対象に解決し直した。直接依存と `package.json` の範囲は維持した。`npm audit fix --package-lock-only` も候補として試し、同じ残件数で Expo 本体などの差分が大きかったため、対象を指定した更新結果を採用した。`package-lock.json` に解決版・整合性ハッシュ・ライセンスが記録される。新規の直接依存はない。ソース、保存キー、記録のデータ形式、アプリの構成には変更を加えていない。
+
+| 解消した指摘 | 更新内容と利用経路 |
+| --- | --- |
+| `cross-spawn`（Critical）、`shell-quote`（Critical） | 開発ツールの子プロセス起動・引数処理。`cross-spawn` は `7.0.6` から `7.1.2`、`shell-quote` は `1.8.4` から `1.12.0`。問題は該当する環境・引数処理に依存する。 [cross-spawn](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)・[shell-quote](https://github.com/advisories/GHSA-pqg4-j6r4-53mv) |
+| Expo / Metro のビルド、設定・配信ツール | `@xmldom/xmldom` は `0.8.13 → 0.8.15`、`0.9.10 → 0.9.12`。`brace-expansion` は `5.0.6 → 5.1.4`、`compression` は `1.8.1 → 1.8.2`、`js-yaml` は `4.2.0 → 4.3.3`、`node-forge` は `1.4.0 → 1.4.4`、`ws` は `7.5.11 → 7.5.15`、`8.21.0 → 8.23.2`。`@expo/config-plugins` は `56.0.8 → 56.0.17`、`xcode` は `3.0.1 → 4.0.0`、影響を受ける `uuid 7.0.3` の経路は解消した。 |
+| ブラウザ対象判定とコード変換 | `baseline-browser-mapping 2.10.34 → 2.11.44`、`browserslist 4.28.2 → 4.29.6`、`nanoid 3.3.12 → 3.3.20`、`postcss 8.5.15 → 8.5.34`、`source-map-js 1.2.1 → 1.3.0`、`terser 5.48.0 → 5.51.4`。開発テスト用の `esbuild` は `0.28.0 → 0.28.2`。 [brace-expansion](https://github.com/advisories/GHSA-q2hr-2g5m-vwhr)・[source-map-js](https://github.com/advisories/GHSA-68fv-2mgg-jv7q) |
+| React Navigation の URL 処理 | `@react-navigation/core 7.17.5 → 7.25.1`。監査に挙がった `query-string 7.1.3` と `decode-uri-component 0.2.2` の依存経路は解消した。 [decode-uri-component](https://github.com/advisories/GHSA-qr28-fpjm-wq7f) |
+
+## 残る指摘と暫定対応
+
+| 依存と重大度 | 影響範囲・修正版・利用経路 |
+| --- | --- |
+| `zod 3.25.76`（High） | `<4.6.6`。修正版 `4.6.6`。Expo CLI が利用し、該当する検証に極端に大きなコレクションが渡るとメモリ消費の影響があり得る。CLI は `^3.25.76` を指定。 [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) |
+| `glob 13.0.7`（Moderate） | `13.0.7` で別の指摘が解消した。残る二つの影響範囲は `>=13.0.5 <=14.0.5` と `<=14.0.5`、修正版 `14.0.6`。Expo CLI・設定・ビルドのパターン処理に入り、特定の除外パターンやパス条件で影響する。 [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c)・[GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g) |
+| `minimatch 10.2.6`（Moderate） | `>=7.0.0 <11.0.1` と `>=7.4.0 <=11.0.7`。両方の修正を含む版は `11.0.8`。Expo fingerprint と `glob` が使い、該当する最適化やエスケープ処理と入力の組み合わせで影響する。 [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249)・[GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) |
+| `image-size 1.2.1`（High） | `>=1.2.0 <=2.0.2` と `>=0.6.3 <=2.0.2`。修正版 `2.0.3`。Metro が画像アセットを解析する経路で、該当形式の不正な画像を解析すると開発処理が停止し得る。 [GHSA-5p2g-fcmc-qvqq](https://github.com/advisories/GHSA-5p2g-fcmc-qvqq)・[GHSA-w3rx-r6r6-pgpr](https://github.com/advisories/GHSA-w3rx-r6r6-pgpr) |
+
+監査の残り 3 件は、上記を参照する `expo`、`@expo/cli`、`@expo/fingerprint` の依存経路。現行 Expo の許容範囲を越える依存の強制差し替えや、npm が提案した Expo `52.0.49` へのダウングレードは採用していない。未解決の間は、開発サーバーをローカル用途に限定し、出所の確認できる設定と画像を使う。Expo / Metro の対応版へ移行する場合は実機と Web ビルドを確認する。現行のサウナ記録入力から各ライブラリの該当処理へ到達するかは実機・公開環境では未確認。
+
+## 検証結果
+
+対象は PC-1、上記 `main` を起点とする `issue#1-20261211-security` の作業差分。Node.js `24.24.0` / npm `11.21.3` の一時環境を使用した結果を以下に示す。
+
+| コマンド・範囲 | 結果 |
+| --- | --- |
+| `npm ci --no-audit --no-fund` | PASS。更新後のロックファイルから 494 パッケージをインストール。キャッシュは書き込み可能な一時フォルダを使用。 |
+| `npm audit --json`、`npm audit --omit=dev --json` | 指摘あり（終了コード 1）。それぞれ 7 件、Critical 0 件。 |
+| `npm run typecheck` | PASS。TypeScript エラー 0 件。 |
+| `npm test` | 通常権限で 3 件 PASS。サンドボックス内の初回実行では `tsx` が Windows ユーザー情報を取得できずテスト開始前に失敗。 |
+| `npm run start -- --localhost --port 18131` | Metro が起動待機まで進んだ。React Native DevTools はキャッシュへのアクセス拒否でフォールバックに切り替わった。実機接続とアプリ画面の動作は未確認。 |
+| `git diff --check` | PASS。 |
+
+lint、build、E2E の専用スクリプトは `package.json` にない。ブラウザ、スマートフォン実機、CI、公開環境、PC-2、PC-3 および脆弱性の攻撃再現は未実施。
+
+[PC-1 の環境記録](manual-test-environment.md)
