@@ -111,6 +111,7 @@ export const SaunaLogForm = ({
         <View style={styles.field}>
           <Text style={styles.label}>日付</Text>
           <TextInput
+            accessibilityLabel="日付"
             autoCapitalize="none"
             onChangeText={(value) => {
               setDate(value);
@@ -130,6 +131,7 @@ export const SaunaLogForm = ({
         <View style={styles.field}>
           <Text style={styles.label}>施設名</Text>
           <TextInput
+            accessibilityLabel="施設名"
             autoCorrect={false}
             onChangeText={(value) => {
               setFacilityName(value);
@@ -190,10 +192,12 @@ export const SaunaLogForm = ({
           <Text style={styles.label}>セット数</Text>
           <View style={styles.pickerContainer}>
             <Picker
+              accessibilityLabel="セット数"
               onValueChange={(value) =>
                 setSetCount(value ? (value as SetCount) : undefined)
               }
               selectedValue={setCount ?? ''}
+              style={Platform.OS === 'web' ? styles.webPicker : undefined}
             >
               <Picker.Item label="選択しない" value="" />
               {setCountOptions.map((option) => (
@@ -211,10 +215,12 @@ export const SaunaLogForm = ({
           <Text style={styles.label}>サウナの種類</Text>
           <View style={styles.pickerContainer}>
             <Picker
+              accessibilityLabel="サウナの種類"
               onValueChange={(value) =>
                 setSaunaType(value ? (value as SaunaType) : undefined)
               }
               selectedValue={saunaType ?? ''}
+              style={Platform.OS === 'web' ? styles.webPicker : undefined}
             >
               <Picker.Item label="選択しない" value="" />
               {saunaTypeOptions.map((option) => (
@@ -231,6 +237,7 @@ export const SaunaLogForm = ({
         <View style={styles.field}>
           <Text style={styles.label}>ひとことメモ</Text>
           <TextInput
+            accessibilityLabel="ひとことメモ"
             multiline
             onChangeText={setMemo}
             placeholder="書かなくてもOK"
@@ -308,6 +315,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     flex: 1,
+    minWidth: 0,
     paddingHorizontal: 2,
     paddingVertical: 10,
   },
@@ -333,6 +341,15 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     borderWidth: 1,
     overflow: 'hidden',
+  },
+  webPicker: {
+    backgroundColor: '#ffffff',
+    borderWidth: 0,
+    color: '#2f3a34',
+    fontSize: 16,
+    minHeight: 48,
+    paddingHorizontal: 14,
+    width: '100%',
   },
   memoInput: {
     minHeight: 112,

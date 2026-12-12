@@ -1,6 +1,8 @@
 import { NavigationContainer } from '@react-navigation/native';
+import type { LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
+import { Platform, StyleSheet, View } from 'react-native';
 
 import type { RootStackParamList } from './src/navigation/types';
 import { CreateLogScreen } from './src/screens/CreateLogScreen';
@@ -10,9 +12,28 @@ import { LogDetailScreen } from './src/screens/LogDetailScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
-export default function App() {
+const webLinking: LinkingOptions<RootStackParamList> = {
+  prefixes: [],
+  config: {
+    initialRouteName: 'Home',
+    screens: {
+      Home: '',
+      CreateLog: 'records/new',
+      LogDetail: 'records/:logId',
+      EditLog: 'records/:logId/edit',
+    },
+  },
+};
+
+function AppNavigation() {
   return (
-    <NavigationContainer>
+    <NavigationContainer
+      linking={Platform.OS === 'web' ? webLinking : undefined}
+      documentTitle={{
+        formatter: (options) =>
+          options?.title ? `${options.title} | サウナ行った` : 'サウナ行った',
+      }}
+    >
       <StatusBar style="dark" />
       <Stack.Navigator
         screenOptions={{
@@ -46,3 +67,30 @@ export default function App() {
     </NavigationContainer>
   );
 }
+
+export default function App() {
+  if (Platform.OS !== 'web') {
+    return <AppNavigation />;
+  }
+
+  return (
+    <View style={styles.webBackground}>
+      <View style={styles.webPage}>
+        <AppNavigation />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  webBackground: {
+    alignItems: 'center',
+    backgroundColor: '#ece8df',
+    flex: 1,
+  },
+  webPage: {
+    flex: 1,
+    maxWidth: 640,
+    width: '100%',
+  },
+});

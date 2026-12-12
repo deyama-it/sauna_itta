@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -75,7 +76,11 @@ export const EditLogScreen = ({ navigation, route }: Props) => {
       initialValues={log}
       onSubmit={async (input) => {
         await updateSaunaLog(route.params.logId, input);
-        navigation.goBack();
+        if (Platform.OS === 'web') {
+          navigation.popTo('LogDetail', { logId: route.params.logId });
+        } else {
+          navigation.goBack();
+        }
       }}
       submitLabel="保存する"
     />
