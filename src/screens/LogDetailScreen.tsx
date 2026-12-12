@@ -4,6 +4,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ActivityIndicator,
   Alert,
+  Linking,
+  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -38,6 +40,8 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
   const [log, setLog] = useState<SaunaLog>();
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string>();
+  const [actionError, setActionError] = useState<string>();
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const loadLog = useCallback(async () => {
     setIsLoading(true);
@@ -65,31 +69,44 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
     }, [loadLog]),
   );
 
+  const deleteLog = async () => {
+    setActionError(undefined);
+    setIsDeleting(true);
+
+    try {
+      await deleteSaunaLog(route.params.logId);
+      navigation.reset({ index: 0, routes: [{ name: 'Home' }] });
+    } catch {
+      if (Platform.OS === 'web') {
+        setActionError('削除できませんでした。もう一度お試しください。');
+      } else {
+        Alert.alert('削除できませんでした', 'もう一度お試しください。');
+      }
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const confirmDelete = () => {
+    const title = 'この記録を削除しますか？';
+    const message = '削除すると元に戻せません。';
+
+    if (Platform.OS === 'web') {
+      if (window.confirm(`${title}\n\n${message}`)) {
+        void deleteLog();
+      }
+      return;
+    }
+
     Alert.alert(
-      'この記録を削除しますか？',
-      '削除すると元に戻せません。',
+      title,
+      message,
       [
         { text: 'キャンセル', style: 'cancel' },
         {
           text: '削除する',
           style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              try {
-                await deleteSaunaLog(route.params.logId);
-                navigation.reset({
-                  index: 0,
-                  routes: [{ name: 'Home' }],
-                });
-              } catch {
-                Alert.alert(
-                  '削除できませんでした',
-                  'もう一度お試しください。',
-                );
-              }
-            })();
-          },
+          onPress: () => void deleteLog(),
         },
       ],
     );
@@ -100,10 +117,22 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
       return;
     }
 
+    const message = generateXPostText(log);
+    setActionError(undefined);
+
     try {
-      await Share.share({ message: generateXPostText(log) });
+      if (Platform.OS === 'web') {
+        const query = new URLSearchParams({ text: message });
+        await Linking.openURL(`https://twitter.com/intent/tweet?${query}`);
+      } else {
+        await Share.share({ message });
+      }
     } catch {
-      Alert.alert('共有画面を開けませんでした', 'もう一度お試しください。');
+      if (Platform.OS === 'web') {
+        setActionError('Xの投稿画面を開けませんでした。もう一度お試しください。');
+      } else {
+        Alert.alert('共有画面を開けませんでした', 'もう一度お試しください。');
+      }
     }
   };
 
@@ -157,6 +186,11 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
       </View>
 
       <View style={styles.actions}>
+        {actionError ? (
+          <Text accessibilityRole="alert" style={styles.actionError}>
+            {actionError}
+          </Text>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           onPress={() => void shareLog()}
@@ -181,13 +215,16 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
         </Pressable>
         <Pressable
           accessibilityRole="button"
+          disabled={isDeleting}
           onPress={confirmDelete}
           style={({ pressed }) => [
             styles.deleteButton,
-            pressed && styles.buttonPressed,
+            (pressed || isDeleting) && styles.buttonPressed,
           ]}
         >
-          <Text style={styles.deleteButtonText}>削除する</Text>
+          <Text style={styles.deleteButtonText}>
+            {isDeleting ? '削除中...' : '削除する'}
+          </Text>
         </Pressable>
       </View>
     </ScrollView>
@@ -242,6 +279,11 @@ const styles = StyleSheet.create({
   actions: {
     gap: 12,
     marginTop: 32,
+  },
+  actionError: {
+    color: '#bd3d3d',
+    fontSize: 14,
+    textAlign: 'center',
   },
   primaryButton: {
     alignItems: 'center',
