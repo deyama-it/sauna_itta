@@ -1,5 +1,7 @@
 # Issue #1 セキュリティ調査・検証記録
 
+## 2026-12-11 の初回調査
+
 2026-12-11 23:12 JST に調査を開始した。対象は [`deyama-it/sauna_itta` の Issue #1](https://github.com/deyama-it/sauna_itta/issues/1) と、開始時の `main` のコミット `8a93e4b2c1b171d0fae24487eae32578b2c93414`。旧オーナー名のリモートは現オーナー名に転送され、両方の `main` が同一のコミットであることを確認した。先行のオープン PR はなかった。
 
 対象はユーザーが指定した PC-1 の開発ツールと、React Native / Expo SDK 56 の npm ロックファイル。直接・間接依存と devDependencies を含む全体、devDependencies を除いた範囲をそれぞれ npm レジストリで監査した。開発ツールの Expo CLI や Metro も `expo` 経由で通常依存に含まれる。件数は npm が示すパッケージ指摘の数で、CVE の数や利用者が受ける影響件数とは異なる。
@@ -57,3 +59,37 @@ React Native `0.85.3` と Metro `0.84.4` が要求する Node.js 24 系の範囲
 lint、build、E2E の専用スクリプトは `package.json` にない。ブラウザ、スマートフォン実機、CI、公開環境、PC-2、PC-3 および脆弱性の攻撃再現は未実施。
 
 [PC-1 の環境記録](manual-test-environment.md)
+
+## 2026-12-12 の PR #2 追加対応
+
+14:23 JST 頃に PR #2 の先頭コミット `22ff58da2c2af598b232572445677cff5b581d5e` とローカルの一致を確認し、未解決だった PC-1 の標準 Node.js、npm 監査の 7 件、画面遷移を検証した。対象は PC-1 上の作業差分。 [PR #2](https://github.com/deyama-it/sauna_itta/pull/2)
+
+PC-1 は公式 Windows x64 MSI で Node.js `24.22.1 → 24.24.0` に更新した。公式チェックサムと MSI の SHA-256 が一致し、インストーラーの終了コードは 0。更新後に通常の PowerShell で `C:\Program Files\nodejs\node.exe` の `24.24.0` と `C:\Program Files\nodejs\npm.cmd` の `12.2.1` を確認した。 [Node.js 12 月セキュリティ告知](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)・[公式チェックサム](https://nodejs.org/dist/v24.24.0/SHASUMS256.txt)
+
+| 対応 | 結果 |
+| --- | --- |
+| Expo SDK 56 → 58、React Native `0.85.3 → 0.88.2` | Expo `58.1.3` の対応表に合わせて React、React の型定義、ステータスバー、セーフエリア、画面管理の依存を更新。Expo CLI `58.1.25` と Expo が使う Metro `0.88.2` への移行で、`zod`、`glob`、`image-size` の該当依存経路が解消した。 [Expo SDK 58](https://expo.dev/changelog/sdk-58) |
+| `@expo/fingerprint` の `minimatch` のみ `11.0.12` に指定 | SDK 58 の標準構成で残った Moderate 3 件は、`minimatch` への指摘と、それが伝播した `@expo/fingerprint`、`expo`。上流指定の `^10.2.6` を超えるため、対象を絞って修正版を指定し、Android・iOS 向けに依存関係からビルド構成を識別するフィンガープリントを生成した。`minimatch` のライセンスは BlueOak-1.0.0。Expo が修正済みの版を標準にした時点で、この指定は削除候補とする。 [minimatch 変更履歴](https://github.com/isaacs/minimatch/blob/v11.0.12/changelog.md) |
+
+| 検証 | 結果 |
+| --- | --- |
+| `npm ci --no-audit --no-fund`、`git diff --check` | 一時フォルダで最終ロックファイルから 502 パッケージを再現。差分の空白エラーは 0 件。 |
+| `npm audit`、`npm audit --omit=dev` | 両方とも 7 件 → 0 件。npm レジストリで取得した監査結果。 |
+| `npm run typecheck`、`npm test`、Expo CLI の `install --check` | 型エラー 0 件、投稿文テスト 3 件成功、Expo の対応バージョンチェック成功。Windows のサンドボックス内で失敗したテストは通常権限で再実行した。 |
+| Expo CLI の `export --platform android --platform ios --max-workers 2` | 検証用コピーで Android・iOS の Hermes バイトコード出力に成功。 |
+| Expo CLI の `export --platform web --max-workers 2` と Chrome `158.0.8127.109` | Web 用依存を追加した一時コピーでビルド成功。ホーム → 新規入力 → 必須エラー → 保存・詳細 → 編集・詳細 → 再読み込み後に一覧から詳細、を架空データで確認した。 |
+
+スマートフォン実機での起動・画面遷移・削除・OS の共有画面、PC-2、PC-3、CI、公開環境、攻撃再現は未確認。Web 用依存はブラウザ検証の一時環境で使用した。
+
+### 追加差分の再検証（2026-12-12 14:29〜14:31 JST）
+
+PC-1 の通常 PATH で Node.js `24.24.0`、npm `12.2.1`、Git `2.56.1.windows.2`、GitHub CLI `2.106.1` のバージョンと実行パスを再確認した。React Native `0.88.2` と Expo が使う Metro `0.88.2` の Node.js 24 系要件は `^24.3.0` で、実測値は範囲内。[Node.js 24.24.0 のリリース](https://nodejs.org/en/blog/release/v24.24.0)
+
+対象は PR #2 の `22ff58d` に対するローカルの追加差分。Copilot のレビューは `22ff58d` 時点の通常 PATH の Node.js、依存監査の High 4 件、画面遷移の検証範囲を指摘している。Node.js と監査の現行結果は上記のとおり。画面遷移は上記の Chrome の記録までで、実機確認は未実施。[Copilot レビュー](https://github.com/deyama-it/sauna_itta/pull/2#pullrequestreview-6300298753)
+
+| 確認 | 結果 |
+| --- | --- |
+| `npm ci --no-audit --no-fund` | PASS。`package.json` と `package-lock.json` の SHA-256 が作業ツリーと一致する一時コピーで 502 パッケージをインストール。npm 12 が `esbuild` のインストールスクリプトを許可設定により実行しなかった旨の警告は出たが、テストとバンドル生成は成功した。 |
+| `npm audit`、`npm audit --omit=dev` | PASS。作業ツリーとクリーンインストール先で各 0 件、終了コードは各 0。npm レジストリが今回返した指摘の件数。 |
+| `npm run typecheck`、`npm test`、`expo install --check` | PASS。型エラー 0 件、投稿文テスト 3 件成功、Expo 対応バージョンの不一致 0 件。テストは通常権限で実行。 |
+| `expo export --platform android --platform ios --max-workers 2`、`@expo/fingerprint` の `fingerprint:generate --platform` | PASS。検証用コピーで両 OS の `.hbc` とフィンガープリントを生成。Hermes コンパイラを起動するためエクスポートは通常権限で実行。 |
