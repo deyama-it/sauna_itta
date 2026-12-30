@@ -59,6 +59,7 @@ export function SettingsScreen() {
             {(Object.keys(patterns) as Pattern[]).map((key) => {
               const selected = pattern === key;
               const locked = !available(key, total, extras);
+              const wide = key === 'paw' || key === 'spring' || goals[key] === null;
               const label = locked ? (goals[key] === null ? '秘密のコード' : `${goals[key]}回で解放`) : patterns[key];
               return (
                 <Pressable
@@ -68,7 +69,7 @@ export function SettingsScreen() {
                   accessibilityState={{ selected }}
                   disabled={saving || locked}
                   onPress={() => update({ pattern: key })}
-                  style={[styles.tile, selected && styles.activeTile]}
+                  style={[styles.tile, wide && styles.wide, selected && styles.activeTile]}
                 >
                   {locked ? <Text style={styles.lock}>🔒</Text> :
                     <HatImage source={moodImages.normal} preview={key} style={styles.hat} />}
@@ -119,6 +120,7 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   progress: { color: colors.blue, fontSize: 15, fontWeight: '700', marginBottom: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 10, columnGap: '2%' },
   tile: { width: '32%', alignItems: 'center', paddingVertical: 12, borderWidth: 2, borderColor: 'transparent', borderRadius: 14 },
+  wide: { width: '49%' },
   activeTile: { borderColor: colors.blue },
   hat: { width: 84, height: 84, marginBottom: 6 },
   tick: { position: 'absolute', right: 6, top: 3, color: colors.blue, fontWeight: '800', fontSize: 18 },
