@@ -1,4 +1,6 @@
-import { colors, moodImages } from '../constants/appearance';
+import { HatImage } from '../components/HatImage';
+import { themedStyles, useSettings } from '../components/SettingsProvider';
+import { moodImages } from '../constants/appearance';
 import { displayDate } from '../utils/displayDate';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
@@ -6,7 +8,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -33,6 +34,7 @@ const SaunaLogRow = ({
   log: SaunaLog;
   onPress: () => void;
 }) => {
+  const styles = useStyles();
   const mood = moodOptions.find((option) => option.value === log.mood);
   const setCount = setCountOptions.find(
     (option) => option.value === log.setCount,
@@ -58,12 +60,14 @@ const SaunaLogRow = ({
         </Text>
         {details ? <Text style={styles.details}>{details}</Text> : null}
       </View>
-      <Image source={moodImages[log.mood]} style={styles.mood} />
+      <HatImage source={moodImages[log.mood]} style={styles.mood} />
     </Pressable>
   );
 };
 
 export const HomeScreen = ({ navigation }: Props) => {
+  const styles = useStyles();
+  const { colors } = useSettings();
   const logoSize = Math.min(useWindowDimensions().width - 40, 288);
   const [logs, setLogs] = useState<SaunaLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -99,7 +103,16 @@ export const HomeScreen = ({ navigation }: Props) => {
         keyExtractor={(item) => item.id}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Image
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="設定"
+              onPress={() => navigation.navigate('Settings')}
+              style={styles.settings}
+            >
+              <Text style={styles.settingsText}>⚙ 設定</Text>
+            </Pressable>
+            <HatImage
+              logo
               accessible
               accessibilityLabel="サウナ行った"
               source={require('../../app_logo.png')}
@@ -157,7 +170,7 @@ export const HomeScreen = ({ navigation }: Props) => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: colors.paper,
@@ -170,15 +183,17 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   header: {
-    paddingTop: 16,
+    paddingTop: 2,
   },
+  settings: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
+  settingsText: { color: colors.blue, fontWeight: '700', fontSize: 16 },
   logo: {
     alignSelf: 'center',
     borderRadius: 16,
   },
   addButton: {
     alignItems: 'center',
-    backgroundColor: colors.blue,
+    backgroundColor: colors.fill,
     borderRadius: 14,
     marginTop: 16,
     paddingHorizontal: 20,
@@ -257,4 +272,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
-});
+}));

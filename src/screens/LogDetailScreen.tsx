@@ -1,4 +1,6 @@
-import { colors, moodImages } from '../constants/appearance';
+import { HatImage } from '../components/HatImage';
+import { themedStyles, useSettings } from '../components/SettingsProvider';
+import { moodImages } from '../constants/appearance';
 import { displayDate } from '../utils/displayDate';
 import { useCallback, useLayoutEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
@@ -6,7 +8,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Linking,
   Platform,
   Pressable,
@@ -33,6 +34,8 @@ import { generateXPostText } from '../utils/generateXPostText';
 type Props = NativeStackScreenProps<RootStackParamList, 'LogDetail'>;
 
 export const LogDetailScreen = ({ navigation, route }: Props) => {
+  const styles = useStyles();
+  const { colors } = useSettings();
   const [logs, setLogs] = useState<SaunaLog[]>([]);
   const index = logs.findIndex((item) => item.id === route.params.logId);
   const log = logs[index];
@@ -54,7 +57,7 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
         </Pressable>
       ) : null,
     });
-  }, [navigation, log, errorMessage, isLoading, isDeleting]);
+  }, [navigation, log, errorMessage, isLoading, isDeleting, styles]);
 
   const loadLog = useCallback(async () => {
     setIsLoading(true);
@@ -207,7 +210,7 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
       </View>
       <Text style={styles.facilityName}>{log.facilityName}</Text>
       <Text style={styles.mood}>{mood?.label}</Text>
-      <Image style={styles.illustration} source={moodImages[log.mood]} />
+      <HatImage style={styles.illustration} source={moodImages[log.mood]} />
       {details ? <Text style={styles.details}>{details}</Text> : null}
       {log.memo ? <Text style={styles.memo}>{log.memo}</Text> : null}
 
@@ -253,7 +256,7 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => StyleSheet.create({
   centered: {
     alignItems: 'center',
     flex: 1,
@@ -312,7 +315,7 @@ const styles = StyleSheet.create({
   shareButtonText: { color: colors.blue, fontSize: 20, fontWeight: '700' },
   homeButton: {
     alignItems: 'center',
-    backgroundColor: colors.blue,
+    backgroundColor: colors.fill,
     borderRadius: 12,
     padding: 14,
   },
@@ -343,4 +346,4 @@ const styles = StyleSheet.create({
     color: colors.blue,
     fontWeight: '700',
   },
-});
+}));

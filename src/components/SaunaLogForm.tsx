@@ -1,9 +1,10 @@
-import { colors, moodImages } from '../constants/appearance';
+import { HatImage } from '../components/HatImage';
+import { themedStyles, useSettings } from '../components/SettingsProvider';
+import { moodImages } from '../constants/appearance';
 import { displayDate } from '../utils/displayDate';
 import { useState } from 'react';
 import { Picker } from '@react-native-picker/picker';
 import {
-  Image,
   KeyboardAvoidingView,
   useWindowDimensions,
   Platform,
@@ -46,6 +47,8 @@ export const SaunaLogForm = ({
   submitLabel,
   onSubmit,
 }: Props) => {
+  const styles = useStyles();
+  const { colors, dark } = useSettings();
   const { width } = useWindowDimensions();
   const iconSize = Math.min(74, Math.floor((width - 36) / 5));
   const [editingDate, setEditingDate] = useState(false);
@@ -126,6 +129,7 @@ export const SaunaLogForm = ({
                 setDateError(undefined);
               }
             }}
+            placeholderTextColor={colors.muted}
             placeholder="2026-06-06"
             style={[styles.textInput, dateError && styles.inputError]}
             onFocus={() => setEditingDate(true)}
@@ -153,7 +157,7 @@ export const SaunaLogForm = ({
               }
             }}
             placeholder="〇〇温泉"
-            placeholderTextColor="#929BA9"
+            placeholderTextColor={dark ? colors.muted : '#929BA9'}
             style={[styles.textInput, facilityError && styles.inputError]}
             value={facilityName}
           />
@@ -180,7 +184,7 @@ export const SaunaLogForm = ({
                   }}
                   style={styles.moodButton}
                 >
-                  <Image
+                  <HatImage
                     source={moodImages[option.value]}
                     style={[
                       { width: iconSize, height: iconSize, borderRadius: iconSize / 2 },
@@ -242,6 +246,7 @@ export const SaunaLogForm = ({
           <Text style={styles.label}>サウナの種類</Text>
           <View style={styles.pickerContainer}>
             <Picker
+              itemStyle={{ color: colors.ink }}
               accessibilityLabel="サウナの種類"
               onValueChange={(value) =>
                 setSaunaType(value ? (value as SaunaType) : undefined)
@@ -267,6 +272,7 @@ export const SaunaLogForm = ({
             accessibilityLabel="ひとことメモ"
             multiline
             onChangeText={setMemo}
+            placeholderTextColor={colors.muted}
             placeholder="書かなくてもOK"
             style={[styles.textInput, styles.memoInput]}
             textAlignVertical="top"
@@ -296,7 +302,7 @@ export const SaunaLogForm = ({
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => StyleSheet.create({
   flex: {
     flex: 1,
   },
@@ -341,7 +347,7 @@ const styles = StyleSheet.create({
   segment: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   divider: { borderLeftWidth: 1, borderColor: colors.ink },
   wide: { flex: 2 },
-  selected: { backgroundColor: colors.blue },
+  selected: { backgroundColor: colors.fill },
   count: { fontSize: 18, fontWeight: '700', color: colors.ink, textAlign: 'center' },
   small: { fontSize: 13 },
   selectedText: { color: 'white' },
@@ -372,10 +378,10 @@ const styles = StyleSheet.create({
   submitError: { color: colors.red, marginBottom: 12, textAlign: 'center' },
   submitButton: {
     alignItems: 'center',
-    backgroundColor: colors.blue,
+    backgroundColor: colors.fill,
     borderRadius: 12,
     padding: 15,
   },
   submitButtonPressed: { opacity: 0.75 },
   submitButtonText: { color: 'white', fontSize: 20, fontWeight: '700' },
-});
+}));
