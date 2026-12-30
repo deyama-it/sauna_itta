@@ -184,6 +184,8 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
     );
   };
 
+  const facility = log.facilityName.trim();
+  const visits = logs.filter((item) => item.facilityName.trim() === facility).length;
   const mood = moodOptions.find((option) => option.value === log.mood);
   const setCount = setCountOptions.find(
     (option) => option.value === log.setCount,
@@ -202,6 +204,9 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
         {renderArrow('newer')}
       </View>
       <Text style={styles.facilityName}>{log.facilityName}</Text>
+      {visits >= 2 && (
+        <Text style={styles.visits}>通算{visits}回行きました！</Text>
+      )}
       <Text style={styles.mood}>{mood?.label}</Text>
       <HatImage style={styles.illustration} source={moodImages[log.mood]} />
       {details ? <Text style={styles.details}>{details}</Text> : null}
@@ -271,6 +276,13 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     fontSize: 32,
     fontWeight: '800',
     marginTop: 8,
+  },
+  visits: {
+    textAlign: 'center',
+    color: colors.blue,
+    fontSize: 16,
+    fontWeight: '700',
+    marginTop: 6,
   },
   mood: {
     alignSelf: 'center',
