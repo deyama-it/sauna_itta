@@ -1,3 +1,4 @@
+import { FacilityField } from './FacilityField';
 import { HatImage } from '../components/HatImage';
 import { themedStyles, useSettings } from '../components/SettingsProvider';
 import { moodImages } from '../constants/appearance';
@@ -147,7 +148,7 @@ export const SaunaLogForm = ({
 
         <View style={styles.field}>
           <Text style={styles.label}>施設名</Text>
-          <TextInput
+          <FacilityField
             accessibilityLabel="施設名"
             autoCorrect={false}
             onChangeText={(value) => {

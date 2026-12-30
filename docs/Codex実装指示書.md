@@ -12,6 +12,8 @@
 | 詳細・前後移動・削除 | [LogDetailScreen](../src/screens/LogDetailScreen.tsx) | IDで現在位置を特定。両端、同日複数件、確認のキャンセルを検証 |
 | 記録データ | [型](../src/types/saunaLog.ts)、[選択肢](../src/constants/saunaOptions.ts)、[保存処理](../src/storage/saunaLogStorage.ts) | フォーム入力と保存済み記録の違い、既存データの互換性 |
 | 日付 | [displayDate](../src/utils/displayDate.ts)、共通フォーム | 端末上の今日と保存日時を区別。旧データの文字列も表示 |
+| 施設名候補 | [FacilityField](../src/components/FacilityField.tsx)、[候補抽出](../src/utils/facilitySuggestions.ts) | 部分一致、重複除去、最新5件。詳細の通算回数は完全一致で集計 |
+| Web画像共有 | [XShareDialog](../src/components/XShareDialog.tsx)、[PNG生成](../src/utils/shareImage.ts) | Web Share APIと手動添付、現在の柄、メモ除外。ネイティブはShareで文面を共有 |
 | 投稿文 | [generateXPostText](../src/utils/generateXPostText.ts)、[テスト](../src/utils/generateXPostText.test.ts) | 改行、絵文字、任意項目の省略、メモの除外 |
 | 設定 | [SettingsScreen](../src/screens/SettingsScreen.tsx)、[SettingsProvider](../src/components/SettingsProvider.tsx)、[設定保存](../src/storage/settings.ts) | 起動時の復元、変更の即時反映、保存失敗時の復帰 |
 | 配色・イラスト | [appearance](../src/constants/appearance.ts)、[HatImage](../src/components/HatImage.tsx)、[hatPattern](../src/utils/hatPattern.ts) | 共通配色、透過PNG、Webでの模様の描画、標準画像への切り替え |
@@ -42,6 +44,6 @@ Node.js 24系を使う。起動とプレビューのOS別手順は [README](../R
 | 自動テスト | `npm test` | `npm.cmd test` |
 | Webビルド | `npm run build:web` | `npm.cmd run build:web` |
 
-現行の [package.json](../package.json) ではテスト対象が投稿文生成のファイルに限定されている。テストを追加したら実行対象に含まれるか確認する。lint専用スクリプトは未定義。
+現行の [package.json](../package.json) では投稿文生成と[施設名候補](../src/utils/facilitySuggestions.test.ts)のテストを実行する。テストを追加したら実行対象に含まれるか確認する。lint専用スクリプトは未定義。
 
 `git diff --check` と [手動確認](qa/manual-test-environment.md) を組み合わせる。PRには変更目的、影響する画面、保存形式への影響、実行した確認、実機や公開環境などで未確認の点を書く。

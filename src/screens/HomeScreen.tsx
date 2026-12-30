@@ -107,9 +107,10 @@ export const HomeScreen = ({ navigation }: Props) => {
               accessibilityRole="button"
               accessibilityLabel="設定"
               onPress={() => navigation.navigate('Settings')}
-              style={styles.settings}
+              style={({ pressed }) => [styles.settings, pressed && styles.buttonPressed]}
             >
-              <Text style={styles.settingsText}>⚙ 設定</Text>
+              <HatImage source={moodImages.good} style={styles.settingsIcon} />
+              <Text style={styles.settingsText}>設定</Text>
             </Pressable>
             <HatImage
               logo
@@ -131,6 +132,9 @@ export const HomeScreen = ({ navigation }: Props) => {
             </Pressable>
             <Text style={styles.sectionTitle}>最近の記録</Text>
           </View>
+        }
+        ListFooterComponent={
+          <Text style={styles.credit}>Developed by Deyama IT Office 2027.</Text>
         }
         ListEmptyComponent={
           isLoading ? (
@@ -183,9 +187,16 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     flexGrow: 1,
   },
   header: {
-    paddingTop: 2,
+    paddingTop: 10,
+    gap: 8,
   },
-  settings: { alignSelf: 'flex-end', minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
+  settings: {
+    alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center',
+    minHeight: 46, paddingLeft: 8, paddingRight: 15, gap: 5,
+    borderWidth: 2, borderColor: colors.blue, borderRadius: 24,
+  },
+  settingsIcon: { width: 34, height: 34 },
+  credit: { textAlign: 'center', color: colors.muted, fontSize: 13, marginTop: 32 },
   settingsText: { color: colors.blue, fontWeight: '700', fontSize: 16 },
   logo: {
     alignSelf: 'center',
