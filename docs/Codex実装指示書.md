@@ -1,336 +1,47 @@
-# Codex実装指示書
+# Codex実装指示書｜Web版
 
-## プロジェクト名
+[開発ガイド](../AGENTS.md) の順に資料を読み、今回の依頼と [現行仕様](MVP_specification.md) の差を特定する。新規プロジェクト作成は不要。Web版の変更は `web-app` を基点とし、対象Issueに対応する既存PRがあれば差分を確認する。
 
-サウナ行った
+## 変更箇所の見つけ方
 
-## 目的
+| 作業 | 主なファイル | 確認すること |
+| --- | --- | --- |
+| 画面追加・URL変更 | [App.tsx](../App.tsx)、[遷移型](../src/navigation/types.ts)、[Vercel設定](../vercel.json) | 画面名、引数、Webパス、直接アクセス時の書き換えを揃える |
+| ホーム・一覧 | [HomeScreen](../src/screens/HomeScreen.tsx) | フォーカス時の再取得、空・エラー状態、作成日時順 |
+| 新規記録・編集 | [CreateLogScreen](../src/screens/CreateLogScreen.tsx)、[EditLogScreen](../src/screens/EditLogScreen.tsx)、[共通フォーム](../src/components/SaunaLogForm.tsx) | 入力と検証を共通化し、保存後は対象の詳細を表示 |
+| 詳細・前後移動・削除 | [LogDetailScreen](../src/screens/LogDetailScreen.tsx) | IDで現在位置を特定。両端、同日複数件、確認のキャンセルを検証 |
+| 記録データ | [型](../src/types/saunaLog.ts)、[選択肢](../src/constants/saunaOptions.ts)、[保存処理](../src/storage/saunaLogStorage.ts) | フォーム入力と保存済み記録の違い、既存データの互換性 |
+| 日付 | [displayDate](../src/utils/displayDate.ts)、共通フォーム | 端末上の今日と保存日時を区別。旧データの文字列も表示 |
+| 投稿文 | [generateXPostText](../src/utils/generateXPostText.ts)、[テスト](../src/utils/generateXPostText.test.ts) | 改行、絵文字、任意項目の省略、メモの除外 |
+| 設定 | [SettingsScreen](../src/screens/SettingsScreen.tsx)、[SettingsProvider](../src/components/SettingsProvider.tsx)、[設定保存](../src/storage/settings.ts) | 起動時の復元、変更の即時反映、保存失敗時の復帰 |
+| 配色・イラスト | [appearance](../src/constants/appearance.ts)、[HatImage](../src/components/HatImage.tsx)、[hatPattern](../src/utils/hatPattern.ts) | 共通配色、透過PNG、Webでの模様の描画、標準画像への切り替え |
 
-サウナ後でもかんたんに記録できる、超シンプルなととのいログアプリを実装する。
+## 実装の進め方
 
-このプロジェクトでは、まずMVP完成を最優先にする。
+1. `git status -sb` でブランチと未保存の作業を確認する。Issueの完了条件を画面操作とデータ変更に分ける。
+2. 変更が必要な範囲だけを扱う。データを変える場合は型と選択肢、保存処理、画面の順に進める。既存の保存値を変更するときは移行時と再読み込み時の両方を確認する。
+3. 追加・編集で共通の入力操作はフォームにまとめる。任意項目の解除、更新後の再表示、保存失敗後の再試行を確認する。
+4. 見た目の変更は共通の `themedStyles` と `useSettings` を使用する。Web専用APIはプラットフォームを分け、ネイティブでブラウザのグローバル変数を参照しない。
+5. 仕様を変更したらREADME、仕様書、タスク一覧、必要な手動確認項目を同期する。初回プロンプトを変更するときはルートとdocsの2部を揃える。
 
-## 最重要コンセプト
+## 画像の扱い
 
-サウナ記録をがんばらない。
+- [app_logo.png](../app_logo.png) はホームの原画とアプリアイコンに使用する。[app.json](../app.json) のAndroid用前景とWeb用ファビコン、[public/index.html](../public/index.html) のAppleタッチアイコンは別ファイル。
+- [ハットさんの原画](../assets/hat-san/) はととのい度の保存値に対応する5枚。設定変更では元画像を書き換えない。
+- [デザイン試作](mockups/README.md) は検討の履歴。現行画面の判定には実際のアプリを使う。
 
-ユーザーがサウナ後のぼんやりした状態でも使えるように、手動入力をできるだけ減らし、選択式の入力を中心にする。
+## 検証と引き継ぎ
 
-## Codexへの基本方針
+Node.js 24系を使う。起動とプレビューのOS別手順は [README](../README.md) を参照。
 
-実装では、以下を必ず守ること。
+| 目的 | macOS | Windows PowerShell |
+| --- | --- | --- |
+| 依存関係の復元 | `npm ci` | `npm.cmd ci` |
+| 開発サーバー | `npm run web` | `npm.cmd run web` |
+| 型チェック | `npm run typecheck` | `npm.cmd run typecheck` |
+| 自動テスト | `npm test` | `npm.cmd test` |
+| Webビルド | `npm run build:web` | `npm.cmd run build:web` |
 
-- まずMVP仕様書に沿って実装する
-- 余計な機能を追加しない
-- ログイン、クラウド同期、施設検索、画像投稿は実装しない
-- UIはシンプルにする
-- 手動入力を増やしすぎない
-- 型定義を先に整える
-- 小さな単位で実装する
-- 変更後は必ず動作確認しやすい状態にする
-- 可能であればテストまたは型チェックを通す
+現行の [package.json](../package.json) ではテスト対象が投稿文生成のファイルに限定されている。テストを追加したら実行対象に含まれるか確認する。lint専用スクリプトは未定義。
 
-## 想定技術
-
-まだプロジェクトが作成されていない場合は、以下の構成を推奨する。
-
-- React Native
-- Expo
-- TypeScript
-- AsyncStorage
-- React Navigation
-
-## 推奨ディレクトリ構成
-
-```text
-sauna-itta/
-├── README.md
-├── docs/
-│   ├── MVP仕様書.md
-│   ├── Codex実装指示書.md
-│   ├── 実装タスク一覧.md
-│   └── Codex初回プロンプト.md
-├── app/
-│   └── 必要に応じてExpo Router構成
-├── src/
-│   ├── components/
-│   ├── constants/
-│   │   └── saunaOptions.ts
-│   ├── features/
-│   │   └── saunaLogs/
-│   ├── screens/
-│   │   ├── HomeScreen.tsx
-│   │   ├── CreateLogScreen.tsx
-│   │   ├── LogDetailScreen.tsx
-│   │   └── EditLogScreen.tsx
-│   ├── storage/
-│   │   └── saunaLogStorage.ts
-│   ├── types/
-│   │   └── saunaLog.ts
-│   └── utils/
-│       └── generateXPostText.ts
-└── package.json
-```
-
-既存のテンプレートやExpo Routerを使う場合は、上記に完全一致しなくてもよい。
-
-ただし、以下は分離すること。
-
-- 型定義
-- 選択肢定数
-- ローカル保存処理
-- X投稿文生成処理
-- 画面コンポーネント
-
-## 実装対象の画面
-
-### 1. ホーム画面
-
-役割:
-
-- 過去のサウナ記録を新しい順で表示する
-- 記録追加画面へ移動できる
-
-表示するもの:
-
-- アプリ名「サウナ行った」
-- 「今日のサウナを記録」ボタン
-- 最近の記録一覧
-
-記録行に表示するもの:
-
-- 日付
-- 施設名
-- ととのい度
-- セット数
-- サウナの種類
-
-### 2. 記録追加画面
-
-役割:
-
-- 新しいサウナ記録を追加する
-
-入力項目:
-
-- 日付
-- 施設名
-- ととのい度
-- セット数
-- サウナの種類
-- ひとことメモ
-
-仕様:
-
-- 日付は今日の日付を初期値にする
-- 施設名は必須
-- ととのい度は必須
-- セット数は任意
-- サウナの種類は任意
-- メモは任意
-- メモ欄のプレースホルダーは「書かなくてもOK」
-
-### 3. 記録詳細画面
-
-役割:
-
-- 1件の記録を詳しく表示する
-- X投稿
-- 編集
-- 削除
-
-表示するもの:
-
-- 日付
-- 施設名
-- ととのい度
-- セット数
-- サウナの種類
-- メモ
-- 「Xに投稿する」ボタン
-- 「編集する」ボタン
-- 「削除する」ボタン
-
-### 4. 記録編集画面
-
-役割:
-
-- 既存の記録を編集する
-
-仕様:
-
-- 記録追加画面と同じ入力項目を表示する
-- 既存データを初期値にする
-- 保存時にupdatedAtを更新する
-
-## 型定義
-
-`src/types/saunaLog.ts` に定義する。
-
-```ts
-export type SaunaMood = 'bad' | 'normal' | 'good' | 'totonotta' | 'space';
-
-export type SetCount = '1' | '2' | '3' | '4' | '5_or_more' | 'unknown';
-
-export type SaunaType =
-  | 'dry'
-  | 'steam'
-  | 'mist'
-  | 'self_loyly'
-  | 'auto_loyly'
-  | 'salt'
-  | 'ganbanyoku'
-  | 'unknown';
-
-export type SaunaLog = {
-  id: string;
-  date: string;
-  facilityName: string;
-  mood: SaunaMood;
-  setCount?: SetCount;
-  saunaType?: SaunaType;
-  memo?: string;
-  createdAt: string;
-  updatedAt: string;
-};
-```
-
-## 選択肢定数
-
-`src/constants/saunaOptions.ts` に定義する。
-
-```ts
-import type { SaunaMood, SaunaType, SetCount } from '../types/saunaLog';
-
-export const moodOptions: ReadonlyArray<{
-  value: SaunaMood;
-  label: string;
-  icon: string;
-}> = [
-  { value: 'bad', label: 'しょんぼり', icon: '😵' },
-  { value: 'normal', label: 'ふつう', icon: '🙂' },
-  { value: 'good', label: 'まあまあ', icon: '😌' },
-  { value: 'totonotta', label: 'ととのった', icon: '🫠' },
-  { value: 'space', label: '宇宙', icon: '🪐' },
-];
-
-export const setCountOptions: ReadonlyArray<{
-  value: SetCount;
-  label: string;
-}> = [
-  { value: '1', label: '1セット' },
-  { value: '2', label: '2セット' },
-  { value: '3', label: '3セット' },
-  { value: '4', label: '4セット' },
-  { value: '5_or_more', label: '5セット以上' },
-  { value: 'unknown', label: '覚えてない' },
-];
-
-export const saunaTypeOptions: ReadonlyArray<{
-  value: SaunaType;
-  label: string;
-}> = [
-  { value: 'dry', label: 'ドライサウナ' },
-  { value: 'steam', label: 'スチームサウナ' },
-  { value: 'mist', label: 'ミストサウナ' },
-  { value: 'self_loyly', label: 'セルフロウリュ' },
-  { value: 'auto_loyly', label: 'オートロウリュ' },
-  { value: 'salt', label: '塩サウナ' },
-  { value: 'ganbanyoku', label: '岩盤浴' },
-  { value: 'unknown', label: 'よくわからん' },
-];
-```
-
-## X投稿文生成
-
-`src/utils/generateXPostText.ts` に定義する。
-
-```ts
-import { moodOptions, saunaTypeOptions, setCountOptions } from '../constants/saunaOptions';
-import type { SaunaLog } from '../types/saunaLog';
-
-export const generateXPostText = (log: SaunaLog): string => {
-  const mood = moodOptions.find((item) => item.value === log.mood);
-  const setCount = setCountOptions.find((item) => item.value === log.setCount);
-  const saunaType = saunaTypeOptions.find((item) => item.value === log.saunaType);
-
-  const details = [log.facilityName, setCount?.label, saunaType?.label]
-    .filter(Boolean)
-    .join(' / ');
-
-  return [
-    'サウナ行った。',
-    `今日は${mood?.icon ?? ''} ${mood?.label ?? ''}。`,
-    '',
-    details,
-    '',
-    '#サウナ #ととのい',
-  ].join('\n');
-};
-```
-
-## ローカル保存
-
-MVPではAsyncStorageを使う。
-
-`src/storage/saunaLogStorage.ts` に以下の処理を用意する。
-
-- getSaunaLogs
-- getSaunaLogById
-- createSaunaLog
-- updateSaunaLog
-- deleteSaunaLog
-
-保存キー例:
-
-```ts
-const SAUNA_LOGS_STORAGE_KEY = 'sauna-itta:sauna-logs';
-```
-
-## バリデーション
-
-記録追加・編集時は以下を確認する。
-
-| 条件 | エラー |
-|---|---|
-| 施設名が空 | 施設名を入力してください |
-| ととのい度が未選択 | ととのい度を選んでください |
-
-## X投稿実装方針
-
-MVPではX API連携はしない。
-
-React NativeのShare APIを使い、投稿文を共有できるようにする。
-
-投稿前にユーザーが編集できる流れを優先する。
-
-## 実装しないこと
-
-以下はMVPでは実装しない。
-
-- ログイン
-- 会員登録
-- クラウド同期
-- サウナ施設検索
-- 位置情報取得
-- X APIによる自動投稿
-- 画像投稿
-- グラフ表示
-- カレンダー表示
-- ランキング表示
-
-## 完了条件
-
-MVPの完了条件は以下。
-
-- サウナ記録を追加できる
-- 記録がローカルに保存される
-- アプリを再起動しても記録が残る
-- 記録一覧を新しい順で見られる
-- 記録詳細を見られる
-- 記録を編集できる
-- 記録を削除できる
-- X投稿文を生成できる
-- 共有機能を開ける
-- TypeScriptの型エラーがない
-- README.mdとMVP仕様書.mdの内容と大きく矛盾していない
+`git diff --check` と [手動確認](qa/manual-test-environment.md) を組み合わせる。PRには変更目的、影響する画面、保存形式への影響、実行した確認、実機や公開環境などで未確認の点を書く。
