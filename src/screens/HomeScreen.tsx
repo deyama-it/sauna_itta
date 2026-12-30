@@ -4,9 +4,11 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ActivityIndicator,
   FlatList,
+  Image,
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -61,6 +63,7 @@ const SaunaLogCard = ({
 };
 
 export const HomeScreen = ({ navigation }: Props) => {
+  const logoSize = Math.min(useWindowDimensions().width - 40, 288);
   const [logs, setLogs] = useState<SaunaLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string>();
@@ -95,10 +98,13 @@ export const HomeScreen = ({ navigation }: Props) => {
         keyExtractor={(item) => item.id}
         ListHeaderComponent={
           <View style={styles.header}>
-            <Text style={styles.title}>サウナ行った</Text>
-            <Text style={styles.description}>
-              サウナ後でもかんたんに記録できる、ととのいログ
-            </Text>
+            <Image
+              accessible
+              accessibilityLabel="サウナ行った"
+              source={require('../../app_logo.png')}
+              resizeMode="contain"
+              style={[styles.logo, { width: logoSize, height: logoSize }]}
+            />
             <Pressable
               accessibilityRole="button"
               onPress={() => navigation.navigate('CreateLog')}
@@ -114,7 +120,7 @@ export const HomeScreen = ({ navigation }: Props) => {
         }
         ListEmptyComponent={
           isLoading ? (
-            <ActivityIndicator color="#c96f45" size="large" />
+            <ActivityIndicator color="#104acb" size="large" />
           ) : (
             <View style={styles.emptyState}>
               <Text style={styles.emptyTitle}>
@@ -163,24 +169,17 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   header: {
-    paddingTop: 36,
+    paddingTop: 16,
   },
-  title: {
-    color: '#2f3a34',
-    fontSize: 32,
-    fontWeight: '700',
-  },
-  description: {
-    color: '#667069',
-    fontSize: 15,
-    lineHeight: 22,
-    marginTop: 8,
+  logo: {
+    alignSelf: 'center',
+    borderRadius: 16,
   },
   addButton: {
     alignItems: 'center',
-    backgroundColor: '#c96f45',
+    backgroundColor: '#104acb',
     borderRadius: 14,
-    marginTop: 28,
+    marginTop: 16,
     paddingHorizontal: 20,
     paddingVertical: 16,
   },
@@ -197,7 +196,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '700',
     marginBottom: 12,
-    marginTop: 36,
+    marginTop: 24,
   },
   card: {
     backgroundColor: '#ffffff',
@@ -247,7 +246,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   retryButton: {
-    borderColor: '#c96f45',
+    borderColor: '#104acb',
     borderRadius: 12,
     borderWidth: 1,
     marginTop: 20,
@@ -255,7 +254,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   retryButtonText: {
-    color: '#c96f45',
+    color: '#104acb',
     fontSize: 14,
     fontWeight: '700',
   },
