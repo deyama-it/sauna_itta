@@ -39,8 +39,11 @@ export const patterns = {
   dots: '水玉',
   check: '市松',
   waves: '青海波',
-  sakura: '桜',
-  cow: '牛柄',
+  heat: '熱波',
+  paw: '肉球',
+  spring: '温泉マーク',
+  heart: 'バレンタインレッド',
+  office: '出山IT事務所',
 };
 
 export type Pattern = keyof typeof patterns;

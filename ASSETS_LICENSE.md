@@ -4,6 +4,7 @@
 
 | 対象 | ファイル |
 | --- | --- |
+| 出山IT事務所のロゴ | `assets/deyama_it_office_logo_final_D61043.svg` |
 | ホームのロゴ原画 | `app_logo.png` |
 | ハットさんのイラスト | `assets/hat-san/*.png` |
 | アプリアイコン、起動画面、ファビコン | `assets/*.png`、`public/apple-touch-icon.png` |

@@ -16,9 +16,14 @@ export function HatImage({ preview, logo = false, source, ...props }: Props) {
   useEffect(() => {
     if (Platform.OS !== 'web' || !uri || pattern === 'blue') return;
     const image = new window.Image();
-    image.onload = () => setResult({ key, uri: patternedUri(image, pattern, logo) });
+    let active = true;
+    image.onload = () => {
+      patternedUri(image, pattern, logo).then((uri) => {
+        if (active) setResult({ key, uri });
+      }).catch(() => { /* Keep the original illustration if the SVG fails to load. */ });
+    };
     image.src = uri;
-    return () => { image.onload = null; };
+    return () => { active = false; image.onload = null; };
   }, [uri, pattern, logo, key]);
 
   return <Image {...props} source={result?.key === key ? { uri: result.uri } : source} />;
