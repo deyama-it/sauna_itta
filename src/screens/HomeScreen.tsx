@@ -1,3 +1,5 @@
+import { colors, moodImages } from '../constants/appearance';
+import { displayDate } from '../utils/displayDate';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -24,9 +26,7 @@ import type { SaunaLog } from '../types/saunaLog';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
-const formatDate = (date: string): string => date.replaceAll('-', '/');
-
-const SaunaLogCard = ({
+const SaunaLogRow = ({
   log,
   onPress,
 }: {
@@ -47,17 +47,18 @@ const SaunaLogCard = ({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={[displayDate(log.date), log.facilityName, details, mood?.label].filter(Boolean).join('、')}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
-      <Text style={styles.date}>{formatDate(log.date)}</Text>
-      <Text numberOfLines={1} style={styles.facilityName}>
-        {log.facilityName}
-      </Text>
-      <Text style={styles.mood}>
-        {mood?.icon} {mood?.label}
-      </Text>
-      {details ? <Text style={styles.details}>{details}</Text> : null}
+      <Text style={styles.date}>{displayDate(log.date, true)}</Text>
+      <View style={styles.summary}>
+        <Text numberOfLines={1} style={styles.facilityName}>
+          {log.facilityName}
+        </Text>
+        {details ? <Text style={styles.details}>{details}</Text> : null}
+      </View>
+      <Image source={moodImages[log.mood]} style={styles.mood} />
     </Pressable>
   );
 };
@@ -120,7 +121,7 @@ export const HomeScreen = ({ navigation }: Props) => {
         }
         ListEmptyComponent={
           isLoading ? (
-            <ActivityIndicator color="#104acb" size="large" />
+            <ActivityIndicator color={colors.blue} size="large" />
           ) : (
             <View style={styles.emptyState}>
               <Text style={styles.emptyTitle}>
@@ -144,7 +145,7 @@ export const HomeScreen = ({ navigation }: Props) => {
           )
         }
         renderItem={({ item }) => (
-          <SaunaLogCard
+          <SaunaLogRow
             log={item}
             onPress={() =>
               navigation.navigate('LogDetail', { logId: item.id })
@@ -159,7 +160,7 @@ export const HomeScreen = ({ navigation }: Props) => {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#f7f4ee',
+    backgroundColor: colors.paper,
   },
   content: {
     paddingBottom: 32,
@@ -177,7 +178,7 @@ const styles = StyleSheet.create({
   },
   addButton: {
     alignItems: 'center',
-    backgroundColor: '#104acb',
+    backgroundColor: colors.blue,
     borderRadius: 14,
     marginTop: 16,
     paddingHorizontal: 20,
@@ -192,61 +193,59 @@ const styles = StyleSheet.create({
     opacity: 0.8,
   },
   sectionTitle: {
-    color: '#2f3a34',
+    color: colors.ink,
     fontSize: 20,
     fontWeight: '700',
-    marginBottom: 12,
+    paddingBottom: 12,
+    borderBottomWidth: 2,
+    borderColor: colors.ink,
     marginTop: 24,
   },
   card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    marginBottom: 12,
-    padding: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderColor: colors.ink,
+    minHeight: 86,
+    paddingVertical: 8,
   },
-  cardPressed: {
-    opacity: 0.7,
-  },
+  cardPressed: { backgroundColor: colors.peach },
   date: {
-    color: '#7b827d',
-    fontSize: 13,
-  },
-  facilityName: {
-    color: '#2f3a34',
-    fontSize: 19,
+    width: 66,
+    fontSize: 17,
     fontWeight: '700',
-    marginTop: 6,
+    color: colors.ink,
+    fontVariant: ['tabular-nums'],
   },
-  mood: {
-    color: '#3f4943',
-    fontSize: 16,
-    marginTop: 12,
+  summary: {
+    flex: 1,
+    borderLeftWidth: 1,
+    borderColor: colors.ink,
+    paddingHorizontal: 12,
   },
-  details: {
-    color: '#667069',
-    fontSize: 14,
-    marginTop: 6,
-  },
+  facilityName: { color: colors.ink, fontSize: 20, fontWeight: '800' },
+  details: { color: colors.ink, fontSize: 13, marginTop: 4 },
+  mood: { width: 68, height: 68 },
   emptyState: {
     alignItems: 'center',
     paddingHorizontal: 24,
     paddingVertical: 48,
   },
   emptyTitle: {
-    color: '#3f4943',
+    color: colors.ink,
     fontSize: 17,
     fontWeight: '700',
     textAlign: 'center',
   },
   emptyDescription: {
-    color: '#7b827d',
+    color: colors.muted,
     fontSize: 14,
     lineHeight: 21,
     marginTop: 8,
     textAlign: 'center',
   },
   retryButton: {
-    borderColor: '#104acb',
+    borderColor: colors.blue,
     borderRadius: 12,
     borderWidth: 1,
     marginTop: 20,
@@ -254,7 +253,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   retryButtonText: {
-    color: '#104acb',
+    color: colors.blue,
     fontSize: 14,
     fontWeight: '700',
   },

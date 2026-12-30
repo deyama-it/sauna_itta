@@ -1,3 +1,4 @@
+import { colors } from './src/constants/appearance';
 import { NavigationContainer } from '@react-navigation/native';
 import type { LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -37,10 +38,13 @@ function AppNavigation() {
       <StatusBar style="dark" />
       <Stack.Navigator
         screenOptions={{
-          contentStyle: { backgroundColor: '#f7f4ee' },
+          contentStyle: { backgroundColor: colors.paper },
           headerShadowVisible: false,
-          headerStyle: { backgroundColor: '#f7f4ee' },
-          headerTintColor: '#2f3a34',
+          headerTitleAlign: 'center',
+          headerBackButtonDisplayMode: 'minimal',
+          headerTitleStyle: { fontSize: 21, fontWeight: '800' },
+          headerStyle: { backgroundColor: colors.paper },
+          headerTintColor: colors.ink,
         }}
       >
         <Stack.Screen
@@ -85,7 +89,7 @@ export default function App() {
 const styles = StyleSheet.create({
   webBackground: {
     alignItems: 'center',
-    backgroundColor: '#ece8df',
+    backgroundColor: '#e1eaf1',
     flex: 1,
   },
   webPage: {
