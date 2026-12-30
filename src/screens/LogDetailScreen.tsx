@@ -1,4 +1,8 @@
-import { useCallback, useState } from 'react';
+import { HatImage } from '../components/HatImage';
+import { themedStyles, useSettings } from '../components/SettingsProvider';
+import { moodImages } from '../constants/appearance';
+import { displayDate } from '../utils/displayDate';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
@@ -22,46 +26,51 @@ import {
 import type { RootStackParamList } from '../navigation/types';
 import {
   deleteSaunaLog,
-  getSaunaLogById,
+  getSaunaLogs,
 } from '../storage/saunaLogStorage';
 import type { SaunaLog } from '../types/saunaLog';
 import { generateXPostText } from '../utils/generateXPostText';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'LogDetail'>;
 
-const DetailItem = ({ label, value }: { label: string; value: string }) => (
-  <View style={styles.detailItem}>
-    <Text style={styles.detailLabel}>{label}</Text>
-    <Text style={styles.detailValue}>{value}</Text>
-  </View>
-);
-
 export const LogDetailScreen = ({ navigation, route }: Props) => {
-  const [log, setLog] = useState<SaunaLog>();
+  const styles = useStyles();
+  const { colors } = useSettings();
+  const [logs, setLogs] = useState<SaunaLog[]>([]);
+  const index = logs.findIndex((item) => item.id === route.params.logId);
+  const log = logs[index];
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string>();
   const [actionError, setActionError] = useState<string>();
   const [isDeleting, setIsDeleting] = useState(false);
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => log && !errorMessage && !isLoading ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={isDeleting}
+          onPress={() => navigation.navigate('EditLog', { logId: log.id })}
+          style={styles.edit}
+        >
+          <Text style={styles.editText}>編集する</Text>
+        </Pressable>
+      ) : null,
+    });
+  }, [navigation, log, errorMessage, isLoading, isDeleting, styles]);
 
   const loadLog = useCallback(async () => {
     setIsLoading(true);
     setErrorMessage(undefined);
 
     try {
-      const storedLog = await getSaunaLogById(route.params.logId);
-
-      if (!storedLog) {
-        setErrorMessage('この記録は見つかりませんでした。');
-        return;
-      }
-
-      setLog(storedLog);
+      setLogs(await getSaunaLogs());
     } catch {
       setErrorMessage('記録を読み込めませんでした。');
     } finally {
       setIsLoading(false);
     }
-  }, [route.params.logId]);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -139,7 +148,7 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
   if (isLoading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator color="#c96f45" size="large" />
+        <ActivityIndicator color={colors.blue} size="large" />
       </View>
     );
   }
@@ -147,7 +156,7 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
   if (!log || errorMessage) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.errorMessage}>{errorMessage}</Text>
+        <Text style={styles.errorMessage}>{errorMessage ?? 'この記録は見つかりませんでした。'}</Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => void loadLog()}
@@ -159,6 +168,29 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
     );
   }
 
+  const renderArrow = (direction: 'older' | 'newer') => {
+    const older = direction === 'older';
+    const target = logs[index + (older ? 1 : -1)];
+    const disabled = !target || isDeleting;
+
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={older ? '前の記録' : '次の記録'}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={() => navigation.replace('LogDetail', { logId: target.id })}
+        style={({ pressed }) => [
+          styles.arrow,
+          disabled && styles.disabled,
+          pressed && styles.buttonPressed,
+        ]}
+      >
+        <Text style={styles.arrowText}>{older ? '←' : '→'}</Text>
+      </Pressable>
+    );
+  };
+
   const mood = moodOptions.find((option) => option.value === log.mood);
   const setCount = setCountOptions.find(
     (option) => option.value === log.setCount,
@@ -167,23 +199,20 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
     (option) => option.value === log.saunaType,
   );
 
+  const details = [setCount?.label, saunaType?.label].filter(Boolean).join(' / ');
+
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.date}>{log.date.replaceAll('-', '/')}</Text>
-      <Text style={styles.facilityName}>{log.facilityName}</Text>
-      <Text style={styles.mood}>
-        {mood?.icon} {mood?.label}
-      </Text>
-
-      <View style={styles.details}>
-        {setCount ? (
-          <DetailItem label="セット数" value={setCount.label} />
-        ) : null}
-        {saunaType ? (
-          <DetailItem label="サウナの種類" value={saunaType.label} />
-        ) : null}
-        {log.memo ? <DetailItem label="メモ" value={log.memo} /> : null}
+      <View style={styles.dateRow}>
+        {renderArrow('older')}
+        <Text style={styles.date}>{displayDate(log.date)}</Text>
+        {renderArrow('newer')}
       </View>
+      <Text style={styles.facilityName}>{log.facilityName}</Text>
+      <Text style={styles.mood}>{mood?.label}</Text>
+      <HatImage style={styles.illustration} source={moodImages[log.mood]} />
+      {details ? <Text style={styles.details}>{details}</Text> : null}
+      {log.memo ? <Text style={styles.memo}>{log.memo}</Text> : null}
 
       <View style={styles.actions}>
         {actionError ? (
@@ -203,15 +232,11 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          onPress={() =>
-            navigation.navigate('EditLog', { logId: route.params.logId })
-          }
-          style={({ pressed }) => [
-            styles.primaryButton,
-            pressed && styles.buttonPressed,
-          ]}
+          disabled={isDeleting}
+          onPress={() => navigation.popTo('Home')}
+          style={({ pressed }) => [styles.homeButton, pressed && styles.buttonPressed]}
         >
-          <Text style={styles.primaryButtonText}>編集する</Text>
+          <Text style={styles.homeText}>ホームに戻る</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -231,91 +256,73 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => StyleSheet.create({
   centered: {
     alignItems: 'center',
     flex: 1,
     justifyContent: 'center',
     padding: 24,
   },
-  content: {
-    padding: 24,
-    paddingBottom: 48,
-  },
-  date: {
-    color: '#7b827d',
-    fontSize: 15,
-  },
+  content: { padding: 20, paddingBottom: 36, flexGrow: 1 },
+  edit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
+  editText: { color: colors.blue, fontWeight: '700', fontSize: 16 },
+  dateRow: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -12 },
+  arrow: { width: 48, height: 48, justifyContent: 'center', alignItems: 'center' },
+  arrowText: { color: colors.blue, fontSize: 28, fontWeight: '700' },
+  disabled: { opacity: 0.25 },
+  date: { flex: 1, color: colors.ink, textAlign: 'center', fontSize: 17 },
   facilityName: {
-    color: '#2f3a34',
-    fontSize: 28,
-    fontWeight: '700',
-    marginTop: 10,
+    textAlign: 'center',
+    color: colors.ink,
+    fontSize: 32,
+    fontWeight: '800',
+    marginTop: 8,
   },
   mood: {
-    color: '#3f4943',
-    fontSize: 22,
+    alignSelf: 'center',
+    color: colors.blue,
+    fontSize: 24,
+    fontWeight: '800',
     marginTop: 20,
+    transform: [{ rotate: '-6deg' }],
+    borderBottomWidth: 3,
+    borderColor: colors.blue,
   },
+  illustration: { alignSelf: 'center', width: 252, height: 252, marginVertical: 10 },
   details: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    marginTop: 28,
-    padding: 20,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: colors.ink,
+    color: colors.ink,
+    fontSize: 18,
+    fontWeight: '700',
+    paddingVertical: 15,
   },
-  detailItem: {
-    marginBottom: 20,
-  },
-  detailLabel: {
-    color: '#7b827d',
-    fontSize: 13,
-    marginBottom: 6,
-  },
-  detailValue: {
-    color: '#2f3a34',
-    fontSize: 17,
-    lineHeight: 25,
-  },
-  actions: {
-    gap: 12,
-    marginTop: 32,
-  },
+  memo: { color: colors.ink, fontSize: 17, lineHeight: 27, marginVertical: 18 },
+  actions: { marginTop: 'auto', paddingTop: 24, gap: 8 },
   actionError: {
-    color: '#bd3d3d',
+    color: colors.red,
     fontSize: 14,
     textAlign: 'center',
   },
-  primaryButton: {
-    alignItems: 'center',
-    backgroundColor: '#c96f45',
-    borderRadius: 14,
-    padding: 16,
-  },
-  primaryButtonText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '700',
-  },
   shareButton: {
     alignItems: 'center',
-    backgroundColor: '#2f3a34',
-    borderRadius: 14,
-    padding: 16,
+    borderColor: colors.blue,
+    borderWidth: 2,
+    borderRadius: 12,
+    padding: 13,
   },
-  shareButtonText: {
-    color: '#ffffff',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  deleteButton: {
+  shareButtonText: { color: colors.blue, fontSize: 20, fontWeight: '700' },
+  homeButton: {
     alignItems: 'center',
-    borderColor: '#bd3d3d',
-    borderRadius: 14,
-    borderWidth: 1,
-    padding: 16,
+    backgroundColor: colors.fill,
+    borderRadius: 12,
+    padding: 14,
   },
+  homeText: { color: 'white', fontSize: 18, fontWeight: '700' },
+  deleteButton: { alignItems: 'center', padding: 12 },
   deleteButtonText: {
-    color: '#bd3d3d',
+    color: colors.red,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -323,12 +330,12 @@ const styles = StyleSheet.create({
     opacity: 0.75,
   },
   errorMessage: {
-    color: '#667069',
+    color: colors.muted,
     fontSize: 16,
     textAlign: 'center',
   },
   outlineButton: {
-    borderColor: '#c96f45',
+    borderColor: colors.blue,
     borderRadius: 12,
     borderWidth: 1,
     marginTop: 20,
@@ -336,7 +343,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   outlineButtonText: {
-    color: '#c96f45',
+    color: colors.blue,
     fontWeight: '700',
   },
-});
+}));

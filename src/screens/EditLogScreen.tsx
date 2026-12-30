@@ -1,3 +1,4 @@
+import { themedStyles, useSettings } from '../components/SettingsProvider';
 import { useEffect, useState } from 'react';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
@@ -20,6 +21,8 @@ import type { SaunaLog } from '../types/saunaLog';
 type Props = NativeStackScreenProps<RootStackParamList, 'EditLog'>;
 
 export const EditLogScreen = ({ navigation, route }: Props) => {
+  const styles = useStyles();
+  const { colors } = useSettings();
   const [log, setLog] = useState<SaunaLog>();
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string>();
@@ -51,7 +54,7 @@ export const EditLogScreen = ({ navigation, route }: Props) => {
   if (isLoading) {
     return (
       <View style={styles.centered}>
-        <ActivityIndicator color="#c96f45" size="large" />
+        <ActivityIndicator color={colors.blue} size="large" />
       </View>
     );
   }
@@ -87,7 +90,7 @@ export const EditLogScreen = ({ navigation, route }: Props) => {
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => StyleSheet.create({
   centered: {
     alignItems: 'center',
     flex: 1,
@@ -95,12 +98,12 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   errorMessage: {
-    color: '#667069',
+    color: colors.muted,
     fontSize: 16,
     textAlign: 'center',
   },
   outlineButton: {
-    borderColor: '#c96f45',
+    borderColor: colors.blue,
     borderRadius: 12,
     borderWidth: 1,
     marginTop: 20,
@@ -108,7 +111,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   outlineButtonText: {
-    color: '#c96f45',
+    color: colors.blue,
     fontWeight: '700',
   },
-});
+}));

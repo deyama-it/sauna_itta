@@ -1,7 +1,12 @@
+import { HatImage } from '../components/HatImage';
+import { themedStyles, useSettings } from '../components/SettingsProvider';
+import { moodImages } from '../constants/appearance';
+import { displayDate } from '../utils/displayDate';
 import { useState } from 'react';
 import { Picker } from '@react-native-picker/picker';
 import {
   KeyboardAvoidingView,
+  useWindowDimensions,
   Platform,
   Pressable,
   ScrollView,
@@ -42,6 +47,11 @@ export const SaunaLogForm = ({
   submitLabel,
   onSubmit,
 }: Props) => {
+  const styles = useStyles();
+  const { colors, dark } = useSettings();
+  const { width } = useWindowDimensions();
+  const iconSize = Math.min(74, Math.floor((width - 36) / 5));
+  const [editingDate, setEditingDate] = useState(false);
   const [date, setDate] = useState(initialValues?.date ?? getToday());
   const [facilityName, setFacilityName] = useState(
     initialValues?.facilityName ?? '',
@@ -119,10 +129,17 @@ export const SaunaLogForm = ({
                 setDateError(undefined);
               }
             }}
+            placeholderTextColor={colors.muted}
             placeholder="2026-06-06"
             style={[styles.textInput, dateError && styles.inputError]}
-            value={date}
+            onFocus={() => setEditingDate(true)}
+            onBlur={() => setEditingDate(false)}
+            selectTextOnFocus
+            value={editingDate ? date : displayDate(date)}
           />
+          {!editingDate && !dateError && (
+            <Text pointerEvents="none" aria-hidden style={styles.pencil}>✎</Text>
+          )}
           {dateError ? (
             <Text style={styles.errorText}>{dateError}</Text>
           ) : null}
@@ -140,6 +157,7 @@ export const SaunaLogForm = ({
               }
             }}
             placeholder="〇〇温泉"
+            placeholderTextColor={dark ? colors.muted : '#929BA9'}
             style={[styles.textInput, facilityError && styles.inputError]}
             value={facilityName}
           />
@@ -156,7 +174,7 @@ export const SaunaLogForm = ({
 
               return (
                 <Pressable
-                  accessibilityLabel={`${option.icon} ${option.label}`}
+                  accessibilityLabel={option.label}
                   accessibilityRole="button"
                   accessibilityState={{ selected: isSelected }}
                   key={option.value}
@@ -164,16 +182,19 @@ export const SaunaLogForm = ({
                     setMood(option.value);
                     setMoodError(undefined);
                   }}
-                  style={[
-                    styles.moodButton,
-                    isSelected && styles.moodButtonSelected,
-                  ]}
+                  style={styles.moodButton}
                 >
-                  <Text style={styles.moodIcon}>{option.icon}</Text>
+                  <HatImage
+                    source={moodImages[option.value]}
+                    style={[
+                      { width: iconSize, height: iconSize, borderRadius: iconSize / 2 },
+                      isSelected && styles.highlight,
+                    ]}
+                  />
                   <Text
-                    numberOfLines={1}
                     style={[
                       styles.moodLabel,
+                      width < 350 && styles.compactLabel,
                       isSelected && styles.moodLabelSelected,
                     ]}
                   >
@@ -190,24 +211,34 @@ export const SaunaLogForm = ({
 
         <View style={styles.field}>
           <Text style={styles.label}>セット数</Text>
-          <View style={styles.pickerContainer}>
-            <Picker
-              accessibilityLabel="セット数"
-              onValueChange={(value) =>
-                setSetCount(value ? (value as SetCount) : undefined)
-              }
-              selectedValue={setCount ?? ''}
-              style={Platform.OS === 'web' ? styles.webPicker : undefined}
-            >
-              <Picker.Item label="選択しない" value="" />
-              {setCountOptions.map((option) => (
-                <Picker.Item
-                  key={option.value}
-                  label={option.label}
-                  value={option.value}
-                />
-              ))}
-            </Picker>
+          <View style={styles.segments}>
+            {setCountOptions.map(({ value, label }, index) => {
+              const selected = setCount === value;
+              return (
+                <Pressable
+                  key={value}
+                  accessibilityLabel={label}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  accessibilityHint="もう一度押すと選択を解除します"
+                  onPress={() => setSetCount(selected ? undefined : value)}
+                  style={[
+                    styles.segment,
+                    index > 0 && styles.divider,
+                    value === 'unknown' && styles.wide,
+                    selected && styles.selected,
+                  ]}
+                >
+                  <Text style={[
+                    styles.count,
+                    (value === 'unknown' || value === '5_or_more') && styles.small,
+                    selected && styles.selectedText,
+                  ]}>
+                    {label.replace('セット', '')}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
 
@@ -215,6 +246,7 @@ export const SaunaLogForm = ({
           <Text style={styles.label}>サウナの種類</Text>
           <View style={styles.pickerContainer}>
             <Picker
+              itemStyle={{ color: colors.ink }}
               accessibilityLabel="サウナの種類"
               onValueChange={(value) =>
                 setSaunaType(value ? (value as SaunaType) : undefined)
@@ -240,6 +272,7 @@ export const SaunaLogForm = ({
             accessibilityLabel="ひとことメモ"
             multiline
             onChangeText={setMemo}
+            placeholderTextColor={colors.muted}
             placeholder="書かなくてもOK"
             style={[styles.textInput, styles.memoInput]}
             textAlignVertical="top"
@@ -269,110 +302,86 @@ export const SaunaLogForm = ({
   );
 };
 
-const styles = StyleSheet.create({
+const useStyles = themedStyles((colors) => StyleSheet.create({
   flex: {
     flex: 1,
   },
-  content: {
-    padding: 20,
-    paddingBottom: 48,
-  },
-  field: {
-    marginBottom: 24,
-  },
-  label: {
-    color: '#2f3a34',
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 10,
-  },
+  content: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 40 },
+  field: { marginBottom: 18 },
+  label: { color: colors.ink, fontSize: 16, fontWeight: '800', marginBottom: 5 },
   textInput: {
-    backgroundColor: '#ffffff',
-    borderColor: '#e4ded4',
-    borderRadius: 12,
-    borderWidth: 1,
-    color: '#2f3a34',
-    fontSize: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    borderBottomWidth: 1.5,
+    borderColor: colors.ink,
+    color: colors.ink,
+    fontSize: 18,
+    fontWeight: '600',
+    minHeight: 44,
+    paddingHorizontal: 4,
+    paddingVertical: 8,
   },
-  inputError: {
-    borderColor: '#bd3d3d',
-  },
-  errorText: {
-    color: '#bd3d3d',
-    fontSize: 13,
-    marginTop: 7,
-  },
-  moodOptions: {
-    flexDirection: 'row',
-    gap: 6,
-  },
-  moodButton: {
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    borderColor: '#e4ded4',
-    borderRadius: 12,
-    borderWidth: 1,
-    flex: 1,
-    minWidth: 0,
-    paddingHorizontal: 2,
-    paddingVertical: 10,
-  },
-  moodButtonSelected: {
-    backgroundColor: '#fff0e8',
-    borderColor: '#c96f45',
-  },
-  moodIcon: {
-    fontSize: 24,
-  },
+  pencil: { position: 'absolute', right: 6, bottom: 8, color: colors.red, fontSize: 24 },
+  inputError: { borderColor: colors.red },
+  errorText: { color: colors.red, fontSize: 13, marginTop: 5 },
+  moodOptions: { flexDirection: 'row', marginTop: 4 },
+  moodButton: { alignItems: 'center', flex: 1, minWidth: 0 },
+  highlight: { backgroundColor: colors.peach },
   moodLabel: {
-    color: '#667069',
-    fontSize: 10,
-    marginTop: 5,
-  },
-  moodLabelSelected: {
-    color: '#a9502b',
+    color: colors.ink,
+    fontSize: 12,
     fontWeight: '700',
+    textAlign: 'center',
+    marginTop: 3,
+    paddingBottom: 4,
+    borderBottomWidth: 3,
+    borderColor: 'transparent',
   },
+  compactLabel: { fontSize: 11 },
+  moodLabelSelected: { borderColor: colors.red },
+  segments: {
+    flexDirection: 'row',
+    borderWidth: 1.5,
+    borderColor: colors.ink,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  segment: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  divider: { borderLeftWidth: 1, borderColor: colors.ink },
+  wide: { flex: 2 },
+  selected: { backgroundColor: colors.fill },
+  count: { fontSize: 18, fontWeight: '700', color: colors.ink, textAlign: 'center' },
+  small: { fontSize: 13 },
+  selectedText: { color: 'white' },
   pickerContainer: {
-    backgroundColor: '#ffffff',
-    borderColor: '#e4ded4',
-    borderRadius: 12,
-    borderWidth: 1,
+    borderColor: colors.ink,
+    borderRadius: 8,
+    borderWidth: 1.5,
     overflow: 'hidden',
   },
   webPicker: {
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.paper,
     borderWidth: 0,
-    color: '#2f3a34',
+    color: colors.ink,
     fontSize: 16,
-    minHeight: 48,
-    paddingHorizontal: 14,
+    fontWeight: '600',
+    minHeight: 44,
+    paddingHorizontal: 10,
     width: '100%',
   },
   memoInput: {
-    minHeight: 112,
+    minHeight: 84,
+    borderWidth: 1.5,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    fontSize: 16,
+    fontWeight: '400',
   },
-  submitError: {
-    color: '#bd3d3d',
-    fontSize: 14,
-    marginBottom: 12,
-    textAlign: 'center',
-  },
+  submitError: { color: colors.red, marginBottom: 12, textAlign: 'center' },
   submitButton: {
     alignItems: 'center',
-    backgroundColor: '#c96f45',
-    borderRadius: 14,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    backgroundColor: colors.fill,
+    borderRadius: 12,
+    padding: 15,
   },
-  submitButtonPressed: {
-    opacity: 0.75,
-  },
-  submitButtonText: {
-    color: '#ffffff',
-    fontSize: 17,
-    fontWeight: '700',
-  },
-});
+  submitButtonPressed: { opacity: 0.75 },
+  submitButtonText: { color: 'white', fontSize: 20, fontWeight: '700' },
+}));

@@ -1,3 +1,5 @@
+import { SettingsProvider, useSettings } from './src/components/SettingsProvider';
+import { SettingsScreen } from './src/screens/SettingsScreen';
 import { NavigationContainer } from '@react-navigation/native';
 import type { LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -18,6 +20,7 @@ const webLinking: LinkingOptions<RootStackParamList> = {
     initialRouteName: 'Home',
     screens: {
       Home: '',
+      Settings: 'settings',
       CreateLog: 'records/new',
       LogDetail: 'records/:logId',
       EditLog: 'records/:logId/edit',
@@ -26,6 +29,7 @@ const webLinking: LinkingOptions<RootStackParamList> = {
 };
 
 function AppNavigation() {
+  const { colors, dark } = useSettings();
   return (
     <NavigationContainer
       linking={Platform.OS === 'web' ? webLinking : undefined}
@@ -34,13 +38,16 @@ function AppNavigation() {
           options?.title ? `${options.title} | サウナ行った` : 'サウナ行った',
       }}
     >
-      <StatusBar style="dark" />
+      <StatusBar style={dark ? 'light' : 'dark'} />
       <Stack.Navigator
         screenOptions={{
-          contentStyle: { backgroundColor: '#f7f4ee' },
+          contentStyle: { backgroundColor: colors.paper },
           headerShadowVisible: false,
-          headerStyle: { backgroundColor: '#f7f4ee' },
-          headerTintColor: '#2f3a34',
+          headerTitleAlign: 'center',
+          headerBackButtonDisplayMode: 'minimal',
+          headerTitleStyle: { fontSize: 21, fontWeight: '800' },
+          headerStyle: { backgroundColor: colors.paper },
+          headerTintColor: colors.ink,
         }}
       >
         <Stack.Screen
@@ -48,6 +55,7 @@ function AppNavigation() {
           component={HomeScreen}
           options={{ headerShown: false }}
         />
+        <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: '設定' }} />
         <Stack.Screen
           name="CreateLog"
           component={CreateLogScreen}
@@ -69,12 +77,17 @@ function AppNavigation() {
 }
 
 export default function App() {
+  return <SettingsProvider><AppLayout /></SettingsProvider>;
+}
+
+function AppLayout() {
+  const { colors } = useSettings();
   if (Platform.OS !== 'web') {
     return <AppNavigation />;
   }
 
   return (
-    <View style={styles.webBackground}>
+    <View style={[styles.webBackground, { backgroundColor: colors.outside }]}>
       <View style={styles.webPage}>
         <AppNavigation />
       </View>
@@ -85,7 +98,6 @@ export default function App() {
 const styles = StyleSheet.create({
   webBackground: {
     alignItems: 'center',
-    backgroundColor: '#ece8df',
     flex: 1,
   },
   webPage: {
