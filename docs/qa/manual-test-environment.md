@@ -1,10 +1,10 @@
-# Web版の手動確認と環境記録
+# Web版の手動確認手順
 
 ## ローカル確認の準備
 
 [READMEの起動・ビルド手順](../../README.md) に沿ってNode.js 24系で開発サーバーを起動する。公開用の確認では `npm run build:web` 後に `npx --yes serve@14.2.8 --single dist` を実行する。Windows PowerShellでは `npm.cmd` と `npx.cmd` を使う。
 
-実際の利用記録を消さないよう、テスト用のブラウザプロファイルに架空の記録を作る。確認結果には対象コミット、実施日、OS、ブラウザ、画面幅、実行コマンド、結果と未確認項目を残す。
+実際の利用記録を消さないよう、テスト用のブラウザプロファイルに架空の記録を作る。
 
 ## 確認シナリオ
 
@@ -22,43 +22,10 @@
 
 スマホ幅とPC幅で、長い施設名、複数行メモ、キーボード表示中の操作も確認する。ブラウザの幅を狭めた検証とスマートフォン実機での検証は区別する。
 
-## PC-3（macOS）
+## 公開する確認結果
 
-2026-12-30（JST）にWeb版の開発用Macで確認。
+対象コミット、実施日、実行コマンド、OSとブラウザの種類、表示幅、操作、期待した結果、実際の結果、未確認項目を記録する。
 
-- 機種は MacBook Air（`Mac17,3`）。Apple M5（`arm64`）、メモリ 16 GB。
-- OS は macOS `27.3`（ビルド `26C62`）。
+端末固有の情報、個人のメールアドレス、ユーザー名を含むパス、詳細な作業ログは公開資料に含めない。必要な手元のメモはGit管理外の `docs/internal/` に置く。認証情報はメモにも保存しない。
 
-| ツール | 実測バージョン | 実行パスまたはアプリの場所 |
-| --- | --- | --- |
-| zsh | `5.9` | `/bin/zsh` |
-| Node.js | `24.22.1` | `/usr/local/bin/node` |
-| npm | `11.19.1` | `/usr/local/bin/npm` |
-| Git | `2.54.0 (Apple Git-157)` | `/usr/bin/git` |
-| GitHub CLI | `2.108.0` | `/opt/homebrew/bin/gh` |
-| Google Chrome | `159.0.8154.113` | `/Applications/Google Chrome.app` |
-| Safari | `27.3` | `/Applications/Safari.app` |
-
-ChromeのヘッドレスモードでローカルのWebビルドを確認した。スマホ幅は390 × 844、PC幅は1100 × 920（CSSピクセル）。Safariはバージョンのみ確認した。スマートフォン実機での動作は未確認。
-
-## 過去の環境記録
-
-以下は [Issue #1の調査](security-issue-1-20261211.md) 当時の実測値。現在の必須バージョンや今回の実行結果を示すものではない。
-
-## PC-1
-
-- 確認日 2026-12-11・12（JST）。作業開始時にユーザーが PC-1 と回答。
-- OS は Windows x64、ビルド `10.0.26300.0`。OS の更新適用状況と端末機種は未確認。
-
-| ツール | 通常の PATH での実測値 | 実行パス |
-| --- | --- | --- |
-| Node.js | `24.24.0` | `C:\Program Files\nodejs\node.exe` |
-| npm | `12.2.1` | `C:\Program Files\nodejs\npm.cmd` |
-| Git for Windows | `2.56.1.windows.2` | `C:\Program Files\Git\cmd\git.exe` |
-| GitHub CLI | `2.106.1` | `C:\Program Files\GitHub CLI\gh.exe` |
-
-12 月 11 日は標準 Node.js が `24.22.1` だったため、ハッシュ照合済みの公式 ZIP から `24.24.0` と同梱 npm `11.21.3` を一時利用した。12 月 12 日に公式 Windows x64 MSI で標準 Node.js を更新し、新しい PowerShell で上表のバージョンとパスを実測した。
-
-[Issue #1 の脆弱性調査と検証結果](security-issue-1-20261211.md)
-
-Issue #1 の調査時点では、PC-2、PC-3、CI、公開環境、スマートフォン実機は未確認。PC-1 の Chrome `158.0.8127.109` によるローカル検証は個別記録を参照。
+[過去の依存関係調査の要約](security-issue-1-20261211.md)

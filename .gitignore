@@ -30,8 +30,19 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
+# Environment variables (only commit sanitized examples)
+.env
+.env.*
 .env*.local
+!.env.example
+
+# Local deployment settings and credentials
+.vercel/
+credentials.json
+service-account*.json
+
+# Private development notes
+/docs/internal/
 
 # typescript
 *.tsbuildinfo

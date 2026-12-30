@@ -131,3 +131,9 @@ Vercel の Production の Branch Tracking には `web-app` を指定します。
 - [デザイン試作](docs/mockups/) — キャラクター比較、アイコン案、初期の画面構成
 - [Issue #6「web-app改造計画Phase2」](https://github.com/deyama-it/sauna_itta/issues/6) — 設定ボタン、ホームのクレジット、施設名候補、X への画像共有
 - [Issue #7](https://github.com/deyama-it/sauna_itta/issues/7) — 記録回数に応じた模様の解放。現行版では7種類すべてを選べます。
+
+## ライセンス
+
+ソースコードと付属の技術文書は [MIT License](LICENSE) で公開しています。コードを複製・再配布するときは、著作権表示とライセンス文を同梱してください。
+
+**ハットさん、ロゴ、アイコン、デザイン試作などの画像素材はMITライセンスの対象外です。** 利用や差し替えについては [画像素材とブランドの利用条件](ASSETS_LICENSE.md) をご確認ください。第三者のライブラリや素材にはそれぞれのライセンスが適用されます。
