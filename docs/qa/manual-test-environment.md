@@ -22,6 +22,25 @@
 
 スマホ幅とPC幅で、長い施設名、複数行メモ、キーボード表示中の操作も確認する。ブラウザの幅を狭めた検証とスマートフォン実機での検証は区別する。
 
+## PC-3（macOS）
+
+2026-12-30（JST）にWeb版の開発用Macで確認。
+
+- 機種は MacBook Air（`Mac17,3`）。Apple M5（`arm64`）、メモリ 16 GB。
+- OS は macOS `27.3`（ビルド `26C62`）。
+
+| ツール | 実測バージョン | 実行パスまたはアプリの場所 |
+| --- | --- | --- |
+| zsh | `5.9` | `/bin/zsh` |
+| Node.js | `24.22.1` | `/usr/local/bin/node` |
+| npm | `11.19.1` | `/usr/local/bin/npm` |
+| Git | `2.54.0 (Apple Git-157)` | `/usr/bin/git` |
+| GitHub CLI | `2.108.0` | `/opt/homebrew/bin/gh` |
+| Google Chrome | `159.0.8154.113` | `/Applications/Google Chrome.app` |
+| Safari | `27.3` | `/Applications/Safari.app` |
+
+ChromeのヘッドレスモードでローカルのWebビルドを確認した。スマホ幅は390 × 844、PC幅は1100 × 920（CSSピクセル）。Safariはバージョンのみ確認した。スマートフォン実機での動作は未確認。
+
 ## 過去の環境記録
 
 以下は [Issue #1の調査](security-issue-1-20261211.md) 当時の実測値。現在の必須バージョンや今回の実行結果を示すものではない。
@@ -42,4 +61,4 @@
 
 [Issue #1 の脆弱性調査と検証結果](security-issue-1-20261211.md)
 
-PC-2、PC-3、CI、公開環境、スマートフォン実機は未確認。PC-1 の Chrome `158.0.8127.109` によるローカル検証は個別記録を参照。
+Issue #1 の調査時点では、PC-2、PC-3、CI、公開環境、スマートフォン実機は未確認。PC-1 の Chrome `158.0.8127.109` によるローカル検証は個別記録を参照。
