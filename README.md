@@ -16,16 +16,38 @@
 
 Node.js 24 系を使い、リポジトリのルートで実行します。
 
+### 開発サーバーの起動
+
+**Windows（PowerShell）**
+
 ```powershell
 npm.cmd ci
 npm.cmd run web
 ```
 
-公開用のファイルを手元で確認するには、開発サーバーを止めて次を実行します。
+**macOS（ターミナル・zsh）**
+
+```sh
+npm ci
+npm run web
+```
+
+### 公開用ビルドとプレビュー
+
+開発サーバーを `Ctrl+C` で止めてから、次を実行します。
+
+**Windows（PowerShell）**
 
 ```powershell
 npm.cmd run build:web
 npx.cmd --yes serve@14.2.8 --single dist
+```
+
+**macOS（ターミナル・zsh）**
+
+```sh
+npm run build:web
+npx --yes serve@14.2.8 --single dist
 ```
 
 ビルド結果は `dist/` に出力されます。プレビュー用サーバーが表示する URL を開くと、記録ページの再読み込みまで確認できます。Vercel 用のビルド、出力先、記録ページの URL を開き直すための設定は `vercel.json` にあります。Vercel で GitHub と接続するときは、Production の Branch Tracking に `web-app` を指定します。
