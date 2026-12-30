@@ -7,28 +7,25 @@ const STORAGE_KEY = '@sauna-itta/sauna-logs';
 const sortByNewest = (logs: SaunaLog[]): SaunaLog[] =>
   [...logs].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-const saveSaunaLogs = async (logs: SaunaLog[]): Promise<void> => {
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(sortByNewest(logs)));
+const saveSaunaLogs = async (logs: SaunaLog[], total: number): Promise<void> => {
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ logs: sortByNewest(logs), total }));
 };
 
 const createId = (): string =>
   `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
-export const getSaunaLogs = async (): Promise<SaunaLog[]> => {
-  const storedValue = await AsyncStorage.getItem(STORAGE_KEY);
-
-  if (!storedValue) {
-    return [];
-  }
-
-  const logs: unknown = JSON.parse(storedValue);
-
-  if (!Array.isArray(logs)) {
+export async function loadHistory(): Promise<{ logs: SaunaLog[]; total: number }> {
+  const raw = await AsyncStorage.getItem(STORAGE_KEY);
+  const data = raw === null ? [] : JSON.parse(raw);
+  // Legacy arrays become a counted history on the first successful write.
+  if (Array.isArray(data)) return { logs: sortByNewest(data), total: data.length };
+  if (!Array.isArray(data?.logs) || !Number.isSafeInteger(data.total) || data.total < data.logs.length) {
     throw new Error('保存されたサウナ記録の形式が正しくありません。');
   }
+  return { logs: sortByNewest(data.logs), total: data.total };
+}
 
-  return sortByNewest(logs as SaunaLog[]);
-};
+export const getSaunaLogs = async () => (await loadHistory()).logs;
 
 export const getSaunaLogById = async (
   id: string,
@@ -39,8 +36,8 @@ export const getSaunaLogById = async (
 
 export const createSaunaLog = async (
   input: SaunaLogInput,
-): Promise<SaunaLog> => {
-  const logs = await getSaunaLogs();
+): Promise<{ log: SaunaLog; total: number }> => {
+  const { logs, total } = await loadHistory();
   const now = new Date().toISOString();
   const newLog: SaunaLog = {
     ...input,
@@ -49,15 +46,15 @@ export const createSaunaLog = async (
     updatedAt: now,
   };
 
-  await saveSaunaLogs([newLog, ...logs]);
-  return newLog;
+  await saveSaunaLogs([newLog, ...logs], total + 1);
+  return { log: newLog, total: total + 1 };
 };
 
 export const updateSaunaLog = async (
   id: string,
   input: SaunaLogInput,
 ): Promise<SaunaLog> => {
-  const logs = await getSaunaLogs();
+  const { logs, total } = await loadHistory();
   const existingLog = logs.find((log) => log.id === id);
 
   if (!existingLog) {
@@ -73,12 +70,13 @@ export const updateSaunaLog = async (
 
   await saveSaunaLogs(
     logs.map((log) => (log.id === id ? updatedLog : log)),
+    total,
   );
 
   return updatedLog;
 };
 
 export const deleteSaunaLog = async (id: string): Promise<void> => {
-  const logs = await getSaunaLogs();
-  await saveSaunaLogs(logs.filter((log) => log.id !== id));
+  const { logs, total } = await loadHistory();
+  await saveSaunaLogs(logs.filter((log) => log.id !== id), total);
 };

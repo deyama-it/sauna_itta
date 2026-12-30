@@ -9,7 +9,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'CreateLog'>;
 export const CreateLogScreen = ({ navigation }: Props) => (
   <SaunaLogForm
     onSubmit={async (input) => {
-      const createdLog = await createSaunaLog(input);
+      const { log: createdLog } = await createSaunaLog(input);
       navigation.replace('LogDetail', { logId: createdLog.id });
     }}
     submitLabel="記録する"
