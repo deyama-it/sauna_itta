@@ -25,7 +25,7 @@ import {
 import type { RootStackParamList } from '../navigation/types';
 import {
   deleteSaunaLog,
-  getSaunaLogById,
+  getSaunaLogs,
 } from '../storage/saunaLogStorage';
 import type { SaunaLog } from '../types/saunaLog';
 import { generateXPostText } from '../utils/generateXPostText';
@@ -33,7 +33,9 @@ import { generateXPostText } from '../utils/generateXPostText';
 type Props = NativeStackScreenProps<RootStackParamList, 'LogDetail'>;
 
 export const LogDetailScreen = ({ navigation, route }: Props) => {
-  const [log, setLog] = useState<SaunaLog>();
+  const [logs, setLogs] = useState<SaunaLog[]>([]);
+  const index = logs.findIndex((item) => item.id === route.params.logId);
+  const log = logs[index];
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string>();
   const [actionError, setActionError] = useState<string>();
@@ -59,20 +61,13 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
     setErrorMessage(undefined);
 
     try {
-      const storedLog = await getSaunaLogById(route.params.logId);
-
-      if (!storedLog) {
-        setErrorMessage('この記録は見つかりませんでした。');
-        return;
-      }
-
-      setLog(storedLog);
+      setLogs(await getSaunaLogs());
     } catch {
       setErrorMessage('記録を読み込めませんでした。');
     } finally {
       setIsLoading(false);
     }
-  }, [route.params.logId]);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -158,7 +153,7 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
   if (!log || errorMessage) {
     return (
       <View style={styles.centered}>
-        <Text style={styles.errorMessage}>{errorMessage}</Text>
+        <Text style={styles.errorMessage}>{errorMessage ?? 'この記録は見つかりませんでした。'}</Text>
         <Pressable
           accessibilityRole="button"
           onPress={() => void loadLog()}
@@ -169,6 +164,29 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
       </View>
     );
   }
+
+  const renderArrow = (direction: 'older' | 'newer') => {
+    const older = direction === 'older';
+    const target = logs[index + (older ? 1 : -1)];
+    const disabled = !target || isDeleting;
+
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={older ? '前の記録' : '次の記録'}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={() => navigation.replace('LogDetail', { logId: target.id })}
+        style={({ pressed }) => [
+          styles.arrow,
+          disabled && styles.disabled,
+          pressed && styles.buttonPressed,
+        ]}
+      >
+        <Text style={styles.arrowText}>{older ? '←' : '→'}</Text>
+      </Pressable>
+    );
+  };
 
   const mood = moodOptions.find((option) => option.value === log.mood);
   const setCount = setCountOptions.find(
@@ -182,7 +200,11 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text style={styles.date}>{displayDate(log.date)}</Text>
+      <View style={styles.dateRow}>
+        {renderArrow('older')}
+        <Text style={styles.date}>{displayDate(log.date)}</Text>
+        {renderArrow('newer')}
+      </View>
       <Text style={styles.facilityName}>{log.facilityName}</Text>
       <Text style={styles.mood}>{mood?.label}</Text>
       <Image style={styles.illustration} source={moodImages[log.mood]} />
@@ -204,6 +226,14 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
           ]}
         >
           <Text style={styles.shareButtonText}>Xに投稿する</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          disabled={isDeleting}
+          onPress={() => navigation.popTo('Home')}
+          style={({ pressed }) => [styles.homeButton, pressed && styles.buttonPressed]}
+        >
+          <Text style={styles.homeText}>ホームに戻る</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -233,7 +263,11 @@ const styles = StyleSheet.create({
   content: { padding: 20, paddingBottom: 36, flexGrow: 1 },
   edit: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 6 },
   editText: { color: colors.blue, fontWeight: '700', fontSize: 16 },
-  date: { color: colors.ink, textAlign: 'center', fontSize: 17 },
+  dateRow: { flexDirection: 'row', alignItems: 'center', marginHorizontal: -12 },
+  arrow: { width: 48, height: 48, justifyContent: 'center', alignItems: 'center' },
+  arrowText: { color: colors.blue, fontSize: 28, fontWeight: '700' },
+  disabled: { opacity: 0.25 },
+  date: { flex: 1, color: colors.ink, textAlign: 'center', fontSize: 17 },
   facilityName: {
     textAlign: 'center',
     color: colors.ink,
@@ -276,6 +310,13 @@ const styles = StyleSheet.create({
     padding: 13,
   },
   shareButtonText: { color: colors.blue, fontSize: 20, fontWeight: '700' },
+  homeButton: {
+    alignItems: 'center',
+    backgroundColor: colors.blue,
+    borderRadius: 12,
+    padding: 14,
+  },
+  homeText: { color: 'white', fontSize: 18, fontWeight: '700' },
   deleteButton: { alignItems: 'center', padding: 12 },
   deleteButtonText: {
     color: colors.red,
