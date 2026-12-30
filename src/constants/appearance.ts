@@ -47,3 +47,14 @@ export const patterns = {
 };
 
 export type Pattern = keyof typeof patterns;
+
+export function paletteFor(dark: boolean, pattern: Pattern): Palette {
+  const base = dark ? darkColors : colors;
+  if (pattern === 'heart') return dark
+    ? { ...base, paper: '#321925', outside: '#200e19', peach: '#703145', blue: '#ffb4c9', fill: '#ae2149' }
+    : { ...base, paper: '#fff0f3', outside: '#ffd6e0', peach: '#ffd1d9', blue: '#ac1641', fill: '#ac1641' };
+  if (pattern === 'office') return dark
+    ? { ...base, paper: '#251b39', outside: '#151027', peach: '#59426a', blue: '#ffcc75', fill: '#993062' }
+    : { ...base, paper: '#f3efff', outside: '#dcd5ef', peach: '#ffebbd', blue: '#a21142', fill: '#a21142' };
+  return base;
+}
