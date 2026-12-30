@@ -1,3 +1,4 @@
+import { XShareDialog } from '../components/XShareDialog';
 import { HatImage } from '../components/HatImage';
 import { themedStyles, useSettings } from '../components/SettingsProvider';
 import { moodImages } from '../constants/appearance';
@@ -8,7 +9,6 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ActivityIndicator,
   Alert,
-  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -41,6 +41,7 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
   const log = logs[index];
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string>();
+  const [showShare, setShowShare] = useState(false);
   const [actionError, setActionError] = useState<string>();
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -126,22 +127,14 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
       return;
     }
 
-    const message = generateXPostText(log);
-    setActionError(undefined);
-
+    if (Platform.OS === 'web') {
+      setShowShare(true);
+      return;
+    }
     try {
-      if (Platform.OS === 'web') {
-        const query = new URLSearchParams({ text: message });
-        await Linking.openURL(`https://twitter.com/intent/tweet?${query}`);
-      } else {
-        await Share.share({ message });
-      }
+      await Share.share({ message: generateXPostText(log) });
     } catch {
-      if (Platform.OS === 'web') {
-        setActionError('Xの投稿画面を開けませんでした。もう一度お試しください。');
-      } else {
-        Alert.alert('共有画面を開けませんでした', 'もう一度お試しください。');
-      }
+      Alert.alert('共有画面を開けませんでした', 'もう一度お試しください。');
     }
   };
 
@@ -215,6 +208,7 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
       {log.memo ? <Text style={styles.memo}>{log.memo}</Text> : null}
 
       <View style={styles.actions}>
+        {showShare && <XShareDialog log={log} onClose={() => setShowShare(false)} />}
         {actionError ? (
           <Text accessibilityRole="alert" style={styles.actionError}>
             {actionError}
