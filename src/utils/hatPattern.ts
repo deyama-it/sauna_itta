@@ -9,7 +9,7 @@ function fabric(pattern: Pattern, x: number, y: number): number[] | undefined {
   switch (pattern) {
     case 'red': return [237, 57, 30];
     case 'dots': return u * u + v * v < 0.047 ? cream : undefined;
-    case 'check': return (Math.floor(x) + row) % 2 ? [111, 214, 246] : undefined;
+    case 'check': return (Math.floor(x) + row) % 2 ? [255, 217, 12] : [12, 12, 14];
     case 'waves': {
       // Stagger the overlapping rows of semicircles.
       const line = Math.floor(y * 3);
@@ -22,14 +22,14 @@ function fabric(pattern: Pattern, x: number, y: number): number[] | undefined {
       }
       return undefined;
     }
-    case 'heat': return [234, 92, 18];
+    case 'heat': return [255, 137, 10];
     case 'spring': return [11, 133, 130];
-    case 'office': return [255, 225, 169];
+    case 'office': return [255, 248, 220];
     case 'paw': {
       const pad = Math.hypot(u, (v - 0.13) * 1.25) < 0.21;
       const toes = Math.hypot(Math.abs(u) - 0.1, v + 0.2) < 0.084 ||
         Math.hypot(Math.abs(u) - 0.255, v + 0.06) < 0.073;
-      return pad || toes ? cream : [135, 70, 38];
+      return pad || toes ? cream : [47, 48, 52];
     }
     case 'heart': {
       const lobes = Math.hypot(Math.abs(u) - 0.135, v + 0.095) < 0.16;
@@ -63,13 +63,10 @@ async function drawDetails(ctx: CanvasRenderingContext2D, pattern: Pattern, name
     await new Promise<void>((resolve, reject) => {
       logo.onload = () => resolve();
       logo.onerror = () => reject(new Error('Logo unavailable'));
-      logo.src = require('../../assets/deyama_it_office_logo_final_D61043.svg').uri;
+      logo.src = require('../../assets/hat-san/office.svg').uri;
     });
-    ctx.fillStyle = '#fff9ed';
-    ctx.beginPath();
-    ctx.arc(0, 0, 21, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.drawImage(logo, -16, -18, 32, 36);
+    if (name === 'totonotta') ctx.scale(0.85, 0.85);
+    ctx.drawImage(logo, -19, -21, 38, 42);
   } else if (pattern === 'heat' || pattern === 'spring') {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -114,6 +111,11 @@ export async function patternedUri(image: HTMLImageElement, pattern: Pattern, lo
   ctx.drawImage(image, 0, 0, size, size);
   const pixels = ctx.getImageData(0, 0, size, size);
   const data = pixels.data;
+  // Sample the original blue on both sides of a cream stitch, even after dyeing.
+  const original = pattern === 'office' ? data.slice() : undefined;
+  const isFabric = (j: number) => original && original[j + 2] > 130 &&
+    original[j + 2] - original[j + 1] > 55;
+  const offsets = [1, size, size + 1, size - 1].map(step => step * 4 * (logo ? 6 : 9));
   const repeat = logo ? 10 : 7;
   for (let i = 0; i < data.length; i += 4) {
     const x = (i / 4 % size) / size;
@@ -121,11 +123,19 @@ export async function patternedUri(image: HTMLImageElement, pattern: Pattern, lo
     // Exclude the logo lettering, drinks, towel and floor.
     if (logo && (x < 0.2 || x > 0.76 || y < 0.18 || y > 0.64)) continue;
     const blue = data[i + 2];
+    if (original && data[i + 3] > 200 && data[i] > 220 && data[i + 1] > 210 &&
+        blue > 180 && data[i] - blue > 12 &&
+        offsets.some(d => isFabric(i - d) && isFabric(i + d))) {
+      data.set([57, 58, 61], i);
+      continue;
+    }
     if (!data[i + 3] || blue < 135 || blue - data[i + 1] < 55) continue;
     const dye = fabric(pattern, x * repeat, y * repeat);
     if (!dye) continue;
+    const bright = pattern === 'office' || pattern === 'heat' || pattern === 'check';
+    const shade = bright ? 0.88 + 0.12 * blue / 255 : blue / 255;
     for (let c = 0; c < 3; c++) {
-      data[i + c] = dye[c] * (blue / 255) + data[i] * 0.12;
+      data[i + c] = dye[c] * shade + (bright ? 0 : data[i] * 0.12);
     }
   }
   ctx.putImageData(pixels, 0, 0);
