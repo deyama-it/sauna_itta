@@ -19,6 +19,12 @@ test('端末の今日までの実在する年月日だけを受け付ける', ()
   assert.equal(displayDate('2026-02-29'), '2026-02-29');
 });
 
+test('ホームは年月日を省略せず、月日を2桁にそろえて曜日を添える', () => {
+  assert.equal(displayDate('2027-01-02', 'home'), '2027年01月02日(土)');
+  assert.equal(displayDate('2024-02-29', 'home'), '2024年02月29日(木)');
+  assert.equal(displayDate('20261230', 'home'), '20261230');
+});
+
 test('日曜始まりの暦で、うるう日と月末、年越しを扱う', () => {
   assert.equal(monthGrid('2024-02')[4], '2024-02-01');
   assert.equal(monthGrid('2024-02').at(-1), '2024-02-29');
