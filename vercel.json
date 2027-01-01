@@ -3,7 +3,7 @@
   "buildCommand": "npm run build:web",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/settings", "destination": "/index.html" },
+    { "source": "/settings/:path*", "destination": "/index.html" },
     { "source": "/records/:path*", "destination": "/index.html" }
   ]
 }

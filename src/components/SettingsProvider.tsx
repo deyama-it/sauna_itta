@@ -3,9 +3,12 @@ import { paletteFor, type Pattern, type Palette } from '../constants/appearance'
 import { defaults, loadSettings, saveSettings, type Settings } from '../storage/settings';
 
 import { loadHistory } from '../storage/saunaLogStorage';
+import { useColorScheme } from 'react-native';
+import { isDark } from '../utils/displayMode';
 import { earned } from '../utils/unlocks';
 
 type Context = Settings & {
+  dark: boolean;
   colors: Palette;
   total: number;
   recorded: (count: number) => void;
@@ -39,8 +42,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const [total, setTotal] = useState(0);
   const [reward, showReward] = useState<Pattern>();
-  const colors = useMemo(() => paletteFor(settings?.dark ?? false, settings?.pattern ?? 'blue'),
-    [settings?.dark, settings?.pattern]);
+  const dark = isDark(settings?.mode ?? 'system', useColorScheme());
+  const colors = useMemo(() => paletteFor(dark, settings?.pattern ?? 'blue'),
+    [dark, settings?.pattern]);
 
   useEffect(() => {
     loadHistory().then(history => setTotal(n => Math.max(n, history.total)))
@@ -71,7 +75,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   return (
     <SettingsContext.Provider value={{
-      ...settings, colors, update, saving, error, total, reward, showReward,
+      ...settings, dark, colors, update, saving, error, total, reward, showReward,
       recorded(count) {
         setTotal(count);
         showReward(earned(count, settings.extras));

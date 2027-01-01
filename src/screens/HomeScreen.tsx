@@ -2,12 +2,13 @@ import { HatImage } from '../components/HatImage';
 import { themedStyles, useSettings } from '../components/SettingsProvider';
 import { moodImages } from '../constants/appearance';
 import { displayDate } from '../utils/displayDate';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   ActivityIndicator,
   FlatList,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -68,6 +69,8 @@ const SaunaLogRow = ({
 export const HomeScreen = ({ navigation }: Props) => {
   const styles = useStyles();
   const { colors } = useSettings();
+  const settingsButton = useRef<React.ComponentRef<typeof Pressable>>(null);
+  const restoreSettingsFocus = useRef(false);
   const logoSize = Math.min(useWindowDimensions().width - 40, 288);
   const [logs, setLogs] = useState<SaunaLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -89,6 +92,12 @@ export const HomeScreen = ({ navigation }: Props) => {
   useFocusEffect(
     useCallback(() => {
       void loadLogs();
+      if (!restoreSettingsFocus.current) return;
+      const frame = requestAnimationFrame(() => {
+        settingsButton.current?.focus();
+        restoreSettingsFocus.current = false;
+      });
+      return () => cancelAnimationFrame(frame);
     }, [loadLogs]),
   );
 
@@ -106,7 +115,11 @@ export const HomeScreen = ({ navigation }: Props) => {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="設定"
-              onPress={() => navigation.navigate('Settings')}
+              ref={settingsButton}
+              onPress={() => {
+                restoreSettingsFocus.current = Platform.OS === 'web';
+                navigation.navigate('Settings');
+              }}
               style={({ pressed }) => [styles.settings, pressed && styles.buttonPressed]}
             >
               <HatImage source={moodImages.good} style={styles.settingsIcon} />
