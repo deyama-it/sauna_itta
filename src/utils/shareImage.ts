@@ -12,7 +12,7 @@ export async function shareImage(mood: SaunaMood, pattern: Pattern) {
   image.src = source.uri;
   await image.decode();
   if (pattern !== 'blue') {
-    image.src = patternedUri(image, pattern, false);
+    image.src = await patternedUri(image, pattern, false);
     await image.decode();
   }
   const canvas = document.createElement('canvas');

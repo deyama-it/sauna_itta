@@ -1,10 +1,17 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { colors, darkColors, type Palette } from '../constants/appearance';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { paletteFor, type Pattern, type Palette } from '../constants/appearance';
 import { defaults, loadSettings, saveSettings, type Settings } from '../storage/settings';
+
+import { loadHistory } from '../storage/saunaLogStorage';
+import { earned } from '../utils/unlocks';
 
 type Context = Settings & {
   colors: Palette;
-  update: (change: Partial<Settings>) => void;
+  total: number;
+  recorded: (count: number) => void;
+  reward?: Pattern;
+  showReward: (key?: Pattern) => void;
+  update: (change: Partial<Settings>) => Promise<boolean>;
   saving: boolean;
   error?: string;
 };
@@ -18,10 +25,10 @@ export function useSettings() {
 }
 
 export function themedStyles<T>(create: (palette: Palette) => T) {
-  const light = create(colors);
-  const dark = create(darkColors);
+
   return function useStyles() {
-    return useSettings().dark ? dark : light;
+    const { colors } = useSettings();
+    return useMemo(() => create(colors), [colors]);
   };
 }
 
@@ -30,7 +37,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
 
+  const [total, setTotal] = useState(0);
+  const [reward, showReward] = useState<Pattern>();
+  const colors = useMemo(() => paletteFor(settings?.dark ?? false, settings?.pattern ?? 'blue'),
+    [settings?.dark, settings?.pattern]);
+
   useEffect(() => {
+    loadHistory().then(history => setTotal(n => Math.max(n, history.total)))
+      .catch(() => setError('記録回数を読み込めませんでした。'));
     loadSettings().then(setSettings).catch(() => {
       setSettings(defaults);
       setError('設定を読み込めなかったため、初期設定で表示しています。');
@@ -39,16 +53,17 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   if (!settings) return null;
   const update = async (change: Partial<Settings>) => {
-    if (saving) return;
+    if (saving) return false;
     const next = { ...settings, ...change };
     setSaving(true);
     setError(undefined);
-    setSettings(next);
     try {
       await saveSettings(next);
+      setSettings(next);
+      return true;
     } catch {
-      setSettings(settings);
       setError('設定を保存できませんでした。もう一度お試しください。');
+      return false;
     } finally {
       setSaving(false);
     }
@@ -56,7 +71,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   return (
     <SettingsContext.Provider value={{
-      ...settings, colors: settings.dark ? darkColors : colors, update, saving, error,
+      ...settings, colors, update, saving, error, total, reward, showReward,
+      recorded(count) {
+        setTotal(count);
+        showReward(earned(count, settings.extras));
+      },
     }}>
       {children}
     </SettingsContext.Provider>

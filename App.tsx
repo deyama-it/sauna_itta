@@ -1,3 +1,4 @@
+import { RewardDialog } from './src/components/RewardDialog';
 import { SettingsProvider, useSettings } from './src/components/SettingsProvider';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { NavigationContainer } from '@react-navigation/native';
@@ -90,6 +91,7 @@ function AppLayout() {
     <View style={[styles.webBackground, { backgroundColor: colors.outside }]}>
       <View style={styles.webPage}>
         <AppNavigation />
+        <RewardDialog />
       </View>
     </View>
   );
