@@ -31,7 +31,7 @@
     "web": "expo start --web",
     "build:web": "expo export --platform web",
     "typecheck": "tsc --noEmit",
-    "test": "tsx --test src/utils/generateXPostText.test.ts src/utils/facilitySuggestions.test.ts src/utils/unlocks.test.ts src/utils/displayMode.test.ts"
+    "test": "tsx --test src/utils/generateXPostText.test.ts src/utils/facilitySuggestions.test.ts src/utils/unlocks.test.ts src/utils/displayMode.test.ts src/utils/visitDate.test.ts"
   },
   "private": true,
   "overrides": {

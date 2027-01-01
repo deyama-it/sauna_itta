@@ -1,3 +1,4 @@
+import { byVisitDate } from '../utils/visitDate';
 import { XShareDialog } from '../components/XShareDialog';
 import { HatImage } from '../components/HatImage';
 import { themedStyles, useSettings } from '../components/SettingsProvider';
@@ -65,7 +66,7 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
     setErrorMessage(undefined);
 
     try {
-      setLogs(await getSaunaLogs());
+      setLogs(byVisitDate(await getSaunaLogs()));
     } catch {
       setErrorMessage('記録を読み込めませんでした。');
     } finally {

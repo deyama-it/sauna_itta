@@ -1,3 +1,4 @@
+import { byVisitDate } from '../utils/visitDate';
 import { HatImage } from '../components/HatImage';
 import { themedStyles, useSettings } from '../components/SettingsProvider';
 import { moodImages } from '../constants/appearance';
@@ -36,6 +37,7 @@ const SaunaLogRow = ({
   onPress: () => void;
 }) => {
   const styles = useStyles();
+  const date = displayDate(log.date, 'home');
   const mood = moodOptions.find((option) => option.value === log.mood);
   const setCount = setCountOptions.find(
     (option) => option.value === log.setCount,
@@ -50,12 +52,12 @@ const SaunaLogRow = ({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[displayDate(log.date), log.facilityName, details, mood?.label].filter(Boolean).join('、')}
+      accessibilityLabel={[date, log.facilityName, details, mood?.label].filter(Boolean).join('、')}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
     >
-      <Text style={styles.date}>{displayDate(log.date, true)}</Text>
       <View style={styles.summary}>
+        <Text style={styles.date}>{date}</Text>
         <Text numberOfLines={1} style={styles.facilityName}>
           {log.facilityName}
         </Text>
@@ -81,7 +83,7 @@ export const HomeScreen = ({ navigation }: Props) => {
     setErrorMessage(undefined);
 
     try {
-      setLogs(await getSaunaLogs());
+      setLogs(byVisitDate(await getSaunaLogs()));
     } catch {
       setErrorMessage('記録を読み込めませんでした。');
     } finally {
@@ -250,17 +252,15 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
   },
   cardPressed: { backgroundColor: colors.peach },
   date: {
-    width: 66,
-    fontSize: 17,
+    marginBottom: 3,
+    fontSize: 14,
     fontWeight: '700',
     color: colors.ink,
     fontVariant: ['tabular-nums'],
   },
   summary: {
     flex: 1,
-    borderLeftWidth: 1,
-    borderColor: colors.ink,
-    paddingHorizontal: 12,
+    paddingRight: 12,
   },
   facilityName: { color: colors.ink, fontSize: 20, fontWeight: '800' },
   details: { color: colors.ink, fontSize: 13, marginTop: 4 },

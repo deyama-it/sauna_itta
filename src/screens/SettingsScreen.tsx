@@ -65,7 +65,11 @@ export function SettingsScreen({ navigation }: Props) {
     animation.start();
     if (!web) return () => animation.stop();
 
-    const frame = requestAnimationFrame(() => closeButton.current?.focus());
+    // The close button starts offscreen. Focusing it must not pan the mobile viewport.
+    const frame = requestAnimationFrame(() => {
+      const button = closeButton.current;
+      if (button instanceof HTMLElement) button.focus({ preventScroll: true });
+    });
     function onKeyDown(event: KeyboardEvent) {
       if (event.defaultPrevented || event.isComposing) return;
       if (event.key === 'Escape') {
@@ -162,7 +166,7 @@ export function AboutScreen() {
 }
 
 const useStyles = themedStyles(c => StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: '#06163575', alignItems: 'flex-end' },
+  overlay: { flex: 1, overflow: 'hidden', backgroundColor: '#06163575', alignItems: 'flex-end' },
   drawer: { width: '87%', maxWidth: 374, flex: 1, backgroundColor: c.paper },
   menu: { flexGrow: 1, paddingHorizontal: 20, paddingBottom: 26 },
   header: { height: 66, justifyContent: 'center', alignItems: 'center' },
