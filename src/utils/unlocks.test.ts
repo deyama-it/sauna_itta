@@ -23,7 +23,7 @@ test('新規保存30回の境界と追加解放', async () => {
 });
 
 test('旧配列の移行・再読込・編集・削除・保存失敗では加算しない', async t => {
-  const input = { date: '2026-12-31', facilityName: '湯', mood: 'good' } as const;
+  const input = { date: '2020-12-31', facilityName: '湯', mood: 'good' } as const;
   let raw = JSON.stringify([{ ...input, id: 'old', createdAt: input.date }]);
   let fail = false;
   t.mock.method(AsyncStorage, 'getItem', async () => raw);

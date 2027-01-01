@@ -1,3 +1,4 @@
+import { visitDateError } from '../utils/visitDate';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { SaunaLog, SaunaLogInput } from '../types/saunaLog';
@@ -37,6 +38,8 @@ export const getSaunaLogById = async (
 export const createSaunaLog = async (
   input: SaunaLogInput,
 ): Promise<{ log: SaunaLog; total: number }> => {
+  const error = visitDateError(input.date);
+  if (error) throw new Error(error);
   const { logs, total } = await loadHistory();
   const now = new Date().toISOString();
   const newLog: SaunaLog = {
@@ -54,6 +57,8 @@ export const updateSaunaLog = async (
   id: string,
   input: SaunaLogInput,
 ): Promise<SaunaLog> => {
+  const error = visitDateError(input.date);
+  if (error) throw new Error(error);
   const { logs, total } = await loadHistory();
   const existingLog = logs.find((log) => log.id === id);
 
