@@ -47,10 +47,12 @@ type Props = NativeStackScreenProps<RootStackParamList, 'Settings'>;
 
 export function SettingsScreen({ navigation }: Props) {
   const styles = useStyles();
-  const { mode, total, extras } = useSettings();
+  const { mode, total, extras, error } = useSettings();
   const keys = Object.keys(patterns) as Pattern[];
   const count = unlockedCount(total, extras);
   const focused = useIsFocused();
+  const menu = useRef<React.ComponentRef<typeof SafeAreaView>>(null);
+  const closeButton = useRef<React.ComponentRef<typeof Pressable>>(null);
   const slide = useRef(new Animated.Value(374)).current;
 
   useEffect(() => {
@@ -61,13 +63,31 @@ export function SettingsScreen({ navigation }: Props) {
       toValue: 0, duration: reduced ? 0 : 220, useNativeDriver: !web,
     });
     animation.start();
-    function escape(e: KeyboardEvent) {
-      if (e.key === 'Escape') navigation.goBack();
+    if (!web) return () => animation.stop();
+
+    const frame = requestAnimationFrame(() => closeButton.current?.focus());
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing) return;
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        navigation.goBack();
+        return;
+      }
+      if (event.key !== 'Tab' || !(menu.current instanceof HTMLElement)) return;
+      const items = Array.from(menu.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not(:disabled), [tabindex="0"]',
+      )).filter(item => item.tabIndex >= 0 && item.getClientRects().length);
+      if (!items.length) return;
+      const index = items.findIndex(item => item === document.activeElement);
+      const next = index < 0 ? 0 : (index + (event.shiftKey ? -1 : 1) + items.length) % items.length;
+      event.preventDefault();
+      items[next].focus();
     }
-    if (web) window.addEventListener('keydown', escape);
+    window.addEventListener('keydown', onKeyDown);
     return () => {
       animation.stop();
-      if (web) window.removeEventListener('keydown', escape);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('keydown', onKeyDown);
     };
   }, [focused, navigation, slide]);
 
@@ -75,15 +95,16 @@ export function SettingsScreen({ navigation }: Props) {
     <View style={styles.overlay}>
       <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={() => navigation.goBack()} />
       <Animated.View style={[styles.drawer, { transform: [{ translateX: slide }] }]}>
-        <SafeAreaView style={{ flex: 1 }}>
+        <SafeAreaView ref={menu} style={{ flex: 1 }}>
           <ScrollView contentContainerStyle={styles.menu}>
             <View style={styles.header}>
               <Text accessibilityRole="header" style={styles.title}>設定</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="設定を閉じる"
+              <Pressable ref={closeButton} accessibilityRole="button" accessibilityLabel="設定を閉じる"
                 style={styles.close} onPress={() => navigation.goBack()}>
                 <Text style={styles.title}>×</Text>
               </Pressable>
             </View>
+            {error && <Text accessibilityRole="alert" style={styles.error}>{error}</Text>}
             <HatImage source={moodImages.good} style={styles.hat} />
             <Row icon="light" label="表示モード" detail={mode === 'system' ? 'OS連動' : displayModes[mode]}
               open={() => navigation.navigate('DisplayMode')} />
@@ -153,6 +174,7 @@ const useStyles = themedStyles(c => StyleSheet.create({
   label: { flex: 1, fontWeight: '700', fontSize: 16, color: c.ink },
   detail: { color: c.muted, fontSize: 13 },
   arrow: { color: c.blue, fontSize: 22, fontWeight: '700' },
+  error: { color: c.red, fontSize: 14, lineHeight: 22, marginBottom: 8 },
   footer: { color: c.muted, fontSize: 12, lineHeight: 24, textAlign: 'center', marginTop: 'auto', paddingTop: 36 },
   content: { paddingHorizontal: 22, paddingBottom: 36 },
   option: { paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: c.ink + '26', marginBottom: 8 },
