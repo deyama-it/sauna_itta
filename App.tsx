@@ -1,6 +1,7 @@
 import { RewardDialog } from './src/components/RewardDialog';
 import { SettingsProvider, useSettings } from './src/components/SettingsProvider';
-import { SettingsScreen } from './src/screens/SettingsScreen';
+import { WardrobeScreen } from './src/screens/WardrobeScreen';
+import { SettingsScreen, DisplayModeScreen, AboutScreen } from './src/screens/SettingsScreen';
 import { NavigationContainer } from '@react-navigation/native';
 import type { LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -22,6 +23,9 @@ const webLinking: LinkingOptions<RootStackParamList> = {
     screens: {
       Home: '',
       Settings: 'settings',
+      DisplayMode: 'settings/display',
+      Wardrobe: 'settings/wardrobe',
+      About: 'settings/about',
       CreateLog: 'records/new',
       LogDetail: 'records/:logId',
       EditLog: 'records/:logId/edit',
@@ -56,7 +60,13 @@ function AppNavigation() {
           component={HomeScreen}
           options={{ headerShown: false }}
         />
-        <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: '設定' }} />
+        <Stack.Screen name="Settings" component={SettingsScreen} options={{
+          title: '設定', headerShown: false, presentation: 'transparentModal',
+          contentStyle: { backgroundColor: 'transparent' },
+        }} />
+        <Stack.Screen name="DisplayMode" component={DisplayModeScreen} options={{ title: '表示モード' }} />
+        <Stack.Screen name="Wardrobe" component={WardrobeScreen} options={{ title: '着せ替え' }} />
+        <Stack.Screen name="About" component={AboutScreen} options={{ title: 'このアプリについて' }} />
         <Stack.Screen
           name="CreateLog"
           component={CreateLogScreen}

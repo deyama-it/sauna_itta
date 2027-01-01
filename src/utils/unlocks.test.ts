@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createSaunaLog, deleteSaunaLog, loadHistory, updateSaunaLog } from '../storage/saunaLogStorage';
-import { available, earned, progress, redeem } from './unlocks';
+import { available, earned, progress, redeem, unlockedCount } from './unlocks';
 
 test('新規保存30回の境界と追加解放', async () => {
   const milestones = new Map([[1, 'dots'], [3, 'check'], [5, 'waves'], [10, 'heat'], [15, 'oropo'], [22, 'paw'], [30, 'spring']] as const);
@@ -12,6 +12,10 @@ test('新規保存30回の境界と追加解放', async () => {
     assert.equal(earned(total, []), [...milestones].find(([goal]) => goal === total)?.[1]);
     for (const [goal, key] of milestones) assert.equal(available(key, total, []), total >= goal);
   }
+  assert.equal(unlockedCount(0, []), 2);
+  assert.equal(unlockedCount(15, ['oropo']), 7);
+  assert.equal(unlockedCount(30, []), 9);
+  assert.equal(unlockedCount(30, ['heart', 'office']), 11);
   assert.equal(earned(3, ['check']), undefined);
   assert.equal(available('office', 30, []), false);
   assert.equal(progress(30, ['office', 'heart']), 'すべてのデザインが使えます！');

@@ -12,6 +12,10 @@ export function available(key: Pattern, total: number, extras: Pattern[]) {
   return extras.includes(key) || (goal !== null && total >= goal);
 }
 
+export function unlockedCount(total: number, extras: Pattern[]) {
+  return keys.filter(key => available(key, total, extras)).length;
+}
+
 export function progress(total: number, extras: Pattern[]) {
   const locked = keys.filter(key => !available(key, total, extras));
   const next = locked.find(key => goals[key] !== null);

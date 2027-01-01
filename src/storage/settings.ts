@@ -1,9 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { patterns, type Pattern } from '../constants/appearance';
+import { readMode, type DisplayMode } from '../utils/displayMode';
 
 const key = '@sauna-itta/settings';
-export type Settings = { dark: boolean; pattern: Pattern; extras: Pattern[] };
-export const defaults: Settings = { dark: false, pattern: 'blue', extras: [] };
+export type Settings = { mode: DisplayMode; pattern: Pattern; extras: Pattern[] };
+export const defaults: Settings = { mode: 'system', pattern: 'blue', extras: [] };
 
 export async function loadSettings(): Promise<Settings> {
   const raw = await AsyncStorage.getItem(key);
@@ -14,7 +15,7 @@ export async function loadSettings(): Promise<Settings> {
   const pattern = valid(data?.pattern) ? data.pattern : defaults.pattern;
   // Keep the selected design from versions without locks.
   const extras = Array.isArray(data?.extras) ? data.extras.filter(valid) : [pattern];
-  return { dark: data?.dark === true, pattern, extras };
+  return { mode: readMode(data), pattern, extras };
 }
 
 export const saveSettings = (settings: Settings) =>
