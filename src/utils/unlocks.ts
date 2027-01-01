@@ -1,7 +1,7 @@
 import type { Pattern } from '../constants/appearance';
 
 export const goals = {
-  blue: 0, red: 0, dots: 1, check: 3, waves: 5, heat: 10, paw: 22, spring: 30,
+  blue: 0, red: 0, dots: 1, check: 3, waves: 5, heat: 10, oropo: 15, paw: 22, spring: 30,
   heart: null, office: null,
 } satisfies Record<Pattern, number | null>;
 

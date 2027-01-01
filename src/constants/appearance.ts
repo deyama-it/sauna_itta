@@ -40,6 +40,7 @@ export const patterns = {
   check: '市松',
   waves: '青海波',
   heat: '熱波',
+  oropo: 'サウナ後のアレ',
   paw: '肉球',
   spring: '温泉マーク',
   heart: 'バレンタインレッド',

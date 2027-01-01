@@ -5,7 +5,7 @@ import { createSaunaLog, deleteSaunaLog, loadHistory, updateSaunaLog } from '../
 import { available, earned, progress, redeem } from './unlocks';
 
 test('新規保存30回の境界と追加解放', async () => {
-  const milestones = new Map([[1, 'dots'], [3, 'check'], [5, 'waves'], [10, 'heat'], [22, 'paw'], [30, 'spring']] as const);
+  const milestones = new Map([[1, 'dots'], [3, 'check'], [5, 'waves'], [10, 'heat'], [15, 'oropo'], [22, 'paw'], [30, 'spring']] as const);
   for (let total = 0; total <= 30; total++) {
     const next = [...milestones].find(([goal]) => goal > total);
     if (next) assert.equal(progress(total, []), `あと${next[0] - total}回の記録で新しいデザインが！`);

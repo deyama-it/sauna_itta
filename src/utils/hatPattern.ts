@@ -23,6 +23,22 @@ function fabric(pattern: Pattern, x: number, y: number): number[] | undefined {
       return undefined;
     }
     case 'heat': return [255, 137, 10];
+    case 'oropo': {
+      // Stagger the bubbles and vary their radii to suggest rising fizz.
+      const column = Math.floor(x + (row % 2) / 2);
+      const radius = [0.16, 0.24, 0.12, 0.2, 0.09][(column * 3 + row) % 5];
+      const dx = u + 0.12 * Math.sin(row * 5 + column);
+      const dy = v + 0.15 * Math.cos(column * 4 + row);
+      const distance = Math.hypot(dx, dy);
+      if (Math.hypot(u + 0.33, v - 0.34) < 0.054) return cream;
+      if (distance < radius) {
+        if (distance > radius - 0.055 || Math.hypot(dx + radius * 0.35, dy + radius * 0.35) < 0.045) {
+          return [255, 255, 242];
+        }
+        return [255, 220, 98];
+      }
+      return [255, 188, 8];
+    }
     case 'spring': return [11, 133, 130];
     case 'office': return [255, 248, 220];
     case 'paw': {
@@ -132,7 +148,7 @@ export async function patternedUri(image: HTMLImageElement, pattern: Pattern, lo
     if (!data[i + 3] || blue < 135 || blue - data[i + 1] < 55) continue;
     const dye = fabric(pattern, x * repeat, y * repeat);
     if (!dye) continue;
-    const bright = pattern === 'office' || pattern === 'heat' || pattern === 'check';
+    const bright = pattern === 'office' || pattern === 'heat' || pattern === 'oropo' || pattern === 'check';
     const shade = bright ? 0.88 + 0.12 * blue / 255 : blue / 255;
     for (let c = 0; c < 3; c++) {
       data[i + c] = dye[c] * shade + (bright ? 0 : data[i] * 0.12);

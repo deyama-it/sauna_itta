@@ -59,7 +59,7 @@ export function SettingsScreen() {
             {(Object.keys(patterns) as Pattern[]).map((key) => {
               const selected = pattern === key;
               const locked = !available(key, total, extras);
-              const wide = key === 'paw' || key === 'spring' || goals[key] === null;
+              const wide = goals[key] === null;
               const label = locked ? (goals[key] === null ? '秘密のコード' : `${goals[key]}回で解放`) : patterns[key];
               return (
                 <Pressable
