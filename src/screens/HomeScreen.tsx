@@ -1,3 +1,4 @@
+import { byVisitDate } from '../utils/visitDate';
 import { HatImage } from '../components/HatImage';
 import { themedStyles, useSettings } from '../components/SettingsProvider';
 import { moodImages } from '../constants/appearance';
@@ -81,7 +82,7 @@ export const HomeScreen = ({ navigation }: Props) => {
     setErrorMessage(undefined);
 
     try {
-      setLogs(await getSaunaLogs());
+      setLogs(byVisitDate(await getSaunaLogs()));
     } catch {
       setErrorMessage('記録を読み込めませんでした。');
     } finally {

@@ -2,7 +2,8 @@ import { FacilityField } from './FacilityField';
 import { HatImage } from '../components/HatImage';
 import { themedStyles, useSettings } from '../components/SettingsProvider';
 import { moodImages } from '../constants/appearance';
-import { displayDate } from '../utils/displayDate';
+import { VisitDateField } from './VisitDateField';
+import { localToday, visitDateError } from '../utils/visitDate';
 import { useState } from 'react';
 import { Picker } from '@react-native-picker/picker';
 import {
@@ -35,14 +36,6 @@ type Props = {
   onSubmit: (input: SaunaLogInput) => Promise<void>;
 };
 
-const getToday = (): string => {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-};
-
 export const SaunaLogForm = ({
   initialValues,
   submitLabel,
@@ -52,8 +45,7 @@ export const SaunaLogForm = ({
   const { colors, dark } = useSettings();
   const { width } = useWindowDimensions();
   const iconSize = Math.min(74, Math.floor((width - 36) / 5));
-  const [editingDate, setEditingDate] = useState(false);
-  const [date, setDate] = useState(initialValues?.date ?? getToday());
+  const [date, setDate] = useState(initialValues?.date ?? localToday());
   const [facilityName, setFacilityName] = useState(
     initialValues?.facilityName ?? '',
   );
@@ -67,16 +59,15 @@ export const SaunaLogForm = ({
     initialValues?.saunaType,
   );
   const [memo, setMemo] = useState(initialValues?.memo ?? '');
-  const [dateError, setDateError] = useState<string>();
+  const [dateError, setDateError] = useState(() => visitDateError(date));
   const [facilityError, setFacilityError] = useState<string>();
   const [moodError, setMoodError] = useState<string>();
   const [submitError, setSubmitError] = useState<string>();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async () => {
-    const normalizedDate = date.trim();
     const normalizedFacilityName = facilityName.trim();
-    const nextDateError = normalizedDate ? undefined : '日付を入力してください';
+    const nextDateError = visitDateError(date);
     const nextFacilityError = normalizedFacilityName
       ? undefined
       : '施設名を入力してください';
@@ -95,7 +86,7 @@ export const SaunaLogForm = ({
 
     try {
       await onSubmit({
-        date: normalizedDate,
+        date,
         facilityName: normalizedFacilityName,
         mood,
         setCount,
@@ -121,29 +112,10 @@ export const SaunaLogForm = ({
       >
         <View style={styles.field}>
           <Text style={styles.label}>日付</Text>
-          <TextInput
-            accessibilityLabel="日付"
-            autoCapitalize="none"
-            onChangeText={(value) => {
-              setDate(value);
-              if (dateError) {
-                setDateError(undefined);
-              }
-            }}
-            placeholderTextColor={colors.muted}
-            placeholder="2026-06-06"
-            style={[styles.textInput, dateError && styles.inputError]}
-            onFocus={() => setEditingDate(true)}
-            onBlur={() => setEditingDate(false)}
-            selectTextOnFocus
-            value={editingDate ? date : displayDate(date)}
-          />
-          {!editingDate && !dateError && (
-            <Text pointerEvents="none" aria-hidden style={styles.pencil}>✎</Text>
-          )}
-          {dateError ? (
-            <Text style={styles.errorText}>{dateError}</Text>
-          ) : null}
+          <VisitDateField value={date} error={dateError} onChange={value => {
+            setDate(value);
+            setDateError(visitDateError(value));
+          }} />
         </View>
 
         <View style={styles.field}>
@@ -320,7 +292,6 @@ const useStyles = themedStyles((colors) => StyleSheet.create({
     paddingHorizontal: 4,
     paddingVertical: 8,
   },
-  pencil: { position: 'absolute', right: 6, bottom: 8, color: colors.red, fontSize: 24 },
   inputError: { borderColor: colors.red },
   errorText: { color: colors.red, fontSize: 13, marginTop: 5 },
   moodOptions: { flexDirection: 'row', marginTop: 4 },
