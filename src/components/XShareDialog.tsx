@@ -10,6 +10,7 @@ export function XShareDialog({ log, onClose }: Props) {
   const { colors, pattern: currentPattern } = useSettings();
   const pattern = log.pattern ?? currentPattern;
   const dialog = useRef<HTMLDialogElement>(null);
+  const preview = useRef<HTMLTextAreaElement>(null);
   const [photo, setPhoto] = useState<{ file: File; url: string }>();
   const [error, setError] = useState('');
   const [includeMemo, setIncludeMemo] = useState(false);
@@ -20,7 +21,9 @@ export function XShareDialog({ log, onClose }: Props) {
       await navigator.clipboard.writeText(text);
       setCopyStatus('投稿文をコピーしました。');
     } catch {
-      setCopyStatus('自動コピーできませんでした。上の投稿文を選択してコピーしてください。');
+      preview.current?.focus();
+      preview.current?.select();
+      setCopyStatus('自動コピーできませんでした。選択した投稿文をコピーしてください（⌘C または Ctrl+C）。');
     }
   }
   const postUrl = 'https://twitter.com/intent/tweet?' + new URLSearchParams({ text });
@@ -80,9 +83,11 @@ export function XShareDialog({ log, onClose }: Props) {
           style={{ cursor: 'pointer', color: colors.ink, background: 'transparent',
             border: 'none', width: 44, height: 44, fontSize: 26 }}>×</button>
       </header>
-      <div style={{ margin: '8px 0', padding: 14, borderRadius: 12, background: colors.blue + '10',
-        textAlign: 'left', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.5,
-        maxHeight: '26dvh', overflowY: 'auto', userSelect: 'text' }} aria-live="polite">{text}</div>
+      <textarea ref={preview} aria-label="投稿文" readOnly value={text}
+        rows={text.split('\n').length}
+        style={{ display: 'block', width: '100%', boxSizing: 'border-box', font: 'inherit',
+          margin: '8px 0', padding: 14, borderRadius: 12, border: 0, background: colors.blue + '10',
+          color: colors.ink, lineHeight: 1.5, maxHeight: '26dvh', resize: 'none', userSelect: 'text' }} />
       {log.memo?.trim() && (
         <label style={{ display: 'block', padding: 10, cursor: 'pointer' }}>
           <input type="checkbox" checked={includeMemo} onChange={event => {
