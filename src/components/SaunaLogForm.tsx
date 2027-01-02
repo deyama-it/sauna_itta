@@ -4,6 +4,7 @@ import { themedStyles, useSettings } from '../components/SettingsProvider';
 import { moodImages } from '../constants/appearance';
 import { VisitDateField } from './VisitDateField';
 import { LogConflictError } from '../storage/saunaLogStorage';
+import { recordLengthError } from '../utils/inputLimits';
 import { localToday, visitDateError } from '../utils/visitDate';
 import { useState } from 'react';
 import { Picker } from '@react-native-picker/picker';
@@ -66,6 +67,10 @@ export const SaunaLogForm = ({
   const [submitError, setSubmitError] = useState<string>();
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const nameLimit = recordLengthError('facilityName', facilityName, initialValues?.facilityName);
+  const memoLimit = recordLengthError('memo', memo, initialValues?.memo);
+  const disabled = isSubmitting || !!nameLimit || !!memoLimit;
+
   const handleSubmit = async () => {
     const normalizedFacilityName = facilityName.trim();
     const nextDateError = visitDateError(date);
@@ -79,7 +84,7 @@ export const SaunaLogForm = ({
     setMoodError(nextMoodError);
     setSubmitError(undefined);
 
-    if (nextDateError || nextFacilityError || nextMoodError || !mood) {
+    if (disabled || nextDateError || nextFacilityError || nextMoodError || !mood) {
       return;
     }
 
@@ -88,11 +93,11 @@ export const SaunaLogForm = ({
     try {
       await onSubmit({
         date,
-        facilityName: normalizedFacilityName,
+        facilityName: facilityName === initialValues?.facilityName ? facilityName : normalizedFacilityName,
         mood,
         setCount,
         saunaType,
-        memo: memo.trim() || undefined,
+        memo: memo === initialValues?.memo ? memo : memo.trim() || undefined,
       });
     } catch (error) {
       setSubmitError(error instanceof LogConflictError ? error.message : '保存できませんでした。もう一度お試しください。');
@@ -132,11 +137,11 @@ export const SaunaLogForm = ({
             }}
             placeholder="〇〇温泉"
             placeholderTextColor={dark ? colors.muted : '#929BA9'}
-            style={[styles.textInput, facilityError && styles.inputError]}
+            style={[styles.textInput, (facilityError || nameLimit) && styles.inputError]}
             value={facilityName}
           />
-          {facilityError ? (
-            <Text style={styles.errorText}>{facilityError}</Text>
+          {facilityError || nameLimit ? (
+            <Text accessibilityRole="alert" style={styles.errorText}>{facilityError || nameLimit}</Text>
           ) : null}
         </View>
 
@@ -248,10 +253,11 @@ export const SaunaLogForm = ({
             onChangeText={setMemo}
             placeholderTextColor={colors.muted}
             placeholder="書かなくてもOK"
-            style={[styles.textInput, styles.memoInput]}
+            style={[styles.textInput, styles.memoInput, memoLimit && styles.inputError]}
             textAlignVertical="top"
             value={memo}
           />
+          {memoLimit && <Text accessibilityRole="alert" style={styles.errorText}>{memoLimit}</Text>}
         </View>
 
         {submitError ? (
@@ -260,11 +266,11 @@ export const SaunaLogForm = ({
 
         <Pressable
           accessibilityRole="button"
-          disabled={isSubmitting}
+          disabled={disabled}
           onPress={() => void handleSubmit()}
           style={({ pressed }) => [
             styles.submitButton,
-            (pressed || isSubmitting) && styles.submitButtonPressed,
+            (pressed || disabled) && styles.submitButtonPressed,
           ]}
         >
           <Text style={styles.submitButtonText}>

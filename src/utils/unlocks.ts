@@ -1,3 +1,4 @@
+import { codeError } from './inputLimits';
 import type { Pattern } from '../constants/appearance';
 
 export const goals = {
@@ -29,7 +30,8 @@ export function earned(total: number, extras: Pattern[]) {
 
 // A local game mechanic. Never store the submitted text.
 export async function redeem(input: string): Promise<Pattern | undefined> {
-  const bytes = new TextEncoder().encode(input.trim());
+  if (!input || codeError(input)) return;
+  const bytes = new TextEncoder().encode(input);
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   const hex = Array.from(new Uint8Array(digest), n => n.toString(16).padStart(2, '0')).join('');
   if (hex === '103a5cf2d7ba86deaf251a21dcf65b3ef845098a9b2a400cddf3d44e9ee58866') return 'heart';
