@@ -27,7 +27,7 @@ import {
 import type { RootStackParamList } from '../navigation/types';
 import {
   deleteSaunaLog,
-  getSaunaLogs,
+  loadHistory,
 } from '../storage/saunaLogStorage';
 import type { SaunaLog } from '../types/saunaLog';
 import { generateXPostText } from '../utils/generateXPostText';
@@ -41,6 +41,7 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
   const index = logs.findIndex((item) => item.id === route.params.logId);
   const log = logs[index];
   const [isLoading, setIsLoading] = useState(true);
+  const [unreadableCount, setUnreadableCount] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string>();
   const [showShare, setShowShare] = useState(false);
   const [actionError, setActionError] = useState<string>();
@@ -66,8 +67,12 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
     setErrorMessage(undefined);
 
     try {
-      setLogs(byVisitDate(await getSaunaLogs()));
+      const { logs, unreadableCount } = await loadHistory();
+      setLogs(byVisitDate(logs));
+      setUnreadableCount(unreadableCount);
     } catch {
+      setLogs([]);
+      setUnreadableCount(0);
       setErrorMessage('記録を読み込めませんでした。');
     } finally {
       setIsLoading(false);
@@ -199,6 +204,11 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      {unreadableCount > 0 && (
+        <Text accessibilityRole="alert" style={styles.actionError}>
+          {unreadableCount}件の記録を読み込めませんでした。通算回数は読み込めた記録のみで計算しています。
+        </Text>
+      )}
       <View style={styles.dateRow}>
         {renderArrow('older')}
         <Text style={styles.date}>{displayDate(log.date)}</Text>
