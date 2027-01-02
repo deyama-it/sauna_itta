@@ -3,7 +3,7 @@ import { paletteFor, type Pattern, type Palette } from '../constants/appearance'
 import { defaults, loadSettings, saveSettings, type Settings } from '../storage/settings';
 
 import { PatternDialog, type PatternQuestion } from './PatternQuestion';
-import { loadHistory, setLogPatterns } from '../storage/saunaLogStorage';
+import { loadHistory, restoreProgress, setLogPatterns } from '../storage/saunaLogStorage';
 import { Platform, useColorScheme } from 'react-native';
 import { isDark } from '../utils/displayMode';
 import { earned } from '../utils/unlocks';
@@ -64,9 +64,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         return undefined;
       });
       try {
-        setTotal(saved ? await setLogPatterns(saved.pattern) : (await loadHistory()).total);
+        const progress = await restoreProgress(saved?.pattern);
+        setTotal(progress.total);
+        if (progress.migrationFailed) {
+          setError('過去の記録に柄を保存できませんでした。空き容量を確認して再読み込みしてください。');
+        }
       } catch {
-        setError('記録または柄を復元できませんでした。');
+        setError('記録を読み込めませんでした。');
       }
       setSettings(saved ?? defaults);
     }

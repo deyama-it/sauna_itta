@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createSaunaLog, loadHistory, setLogPatterns, updateSaunaLog } from '../storage/saunaLogStorage';
+import { createSaunaLog, loadHistory, restoreProgress, setLogPatterns, updateSaunaLog } from '../storage/saunaLogStorage';
 
 const input = { date: '2020-12-31', facilityName: '湯', mood: 'good' } as const;
 const old = { ...input, id: 'old', createdAt: input.date, updatedAt: input.date };
@@ -10,7 +10,7 @@ test('旧配列の柄は初回だけ補完し、新規保存時は現在の柄�
   let raw = JSON.stringify([old]);
   t.mock.method(AsyncStorage, 'getItem', async () => raw);
   const write = t.mock.method(AsyncStorage, 'setItem', async (_: string, value: string) => { raw = value; });
-  await setLogPatterns('red');
+  await restoreProgress('red');
   await setLogPatterns('blue');
   assert.equal(write.mock.callCount(), 1);
   assert.deepEqual(await loadHistory(), { logs: [{ ...old, pattern: 'red' }], total: 1 });
@@ -30,4 +30,19 @@ test('個別編集では他の柄を維持し、一括変更では日時と累�
   assert.deepEqual(logs.map(log => log.pattern), ['blue', 'heart']);
   await setLogPatterns('office', true);
   assert.deepEqual(await loadHistory(), { total: 30, logs: logs.map(log => ({ ...log, pattern: 'office' })) });
+});
+
+test('柄の補完に失敗しても累計を復元し、再試行で柄だけを補完する', async t => {
+  let raw = JSON.stringify({ logs: [old], total: 30 });
+  let full = true;
+  t.mock.method(AsyncStorage, 'getItem', async () => raw);
+  t.mock.method(AsyncStorage, 'setItem', async (_: string, value: string) => {
+    if (full) throw new Error('QuotaExceededError');
+    raw = value;
+  });
+  assert.deepEqual(await restoreProgress('red'), { total: 30, migrationFailed: true });
+  assert.deepEqual(await loadHistory(), { logs: [old], total: 30 });
+  full = false;
+  assert.deepEqual(await restoreProgress('red'), { total: 30, migrationFailed: false });
+  assert.deepEqual(await loadHistory(), { logs: [{ ...old, pattern: 'red' }], total: 30 });
 });
