@@ -11,7 +11,17 @@ export function XShareDialog({ log, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [photo, setPhoto] = useState<{ file: File; url: string }>();
   const [error, setError] = useState('');
-  const text = generateXPostText(log);
+  const [includeMemo, setIncludeMemo] = useState(false);
+  const [copyStatus, setCopyStatus] = useState('');
+  const text = generateXPostText(log, includeMemo);
+  async function copyText() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyStatus('投稿文をコピーしました。');
+    } catch {
+      setCopyStatus('自動コピーできませんでした。上の投稿文を選択してコピーしてください。');
+    }
+  }
   const postUrl = 'https://twitter.com/intent/tweet?' + new URLSearchParams({ text });
 
   useEffect(() => {
@@ -23,7 +33,7 @@ export function XShareDialog({ log, onClose }: Props) {
       url = URL.createObjectURL(file);
       setPhoto({ file, url });
     }).catch(() => {
-      if (!disposed) setError('画像を用意できませんでした。投稿文のみでXを開けます。');
+      if (!disposed) setError('画像を用意できませんでした。投稿文はコピーできます。');
     });
     return () => {
       disposed = true;
@@ -40,7 +50,7 @@ export function XShareDialog({ log, onClose }: Props) {
       await navigator.share(data);
     } catch (cause) {
       if (cause instanceof Error && cause.name === 'AbortError') return;
-      setError('共有できませんでした。画像を保存してXで添付してください。');
+      setError('共有できませんでした。投稿文のコピーと画像の保存をお試しください。');
     }
   };
 
@@ -54,7 +64,7 @@ export function XShareDialog({ log, onClose }: Props) {
   return (
     <dialog
       ref={dialog}
-      aria-label="Xに投稿する"
+      aria-label="記録を共有する"
       onClose={onClose}
       style={{
         boxSizing: 'border-box', width: 'min(92vw, 420px)', maxHeight: '90dvh',
@@ -63,7 +73,18 @@ export function XShareDialog({ log, onClose }: Props) {
         boxShadow: '0 0 0 100vmax rgba(0, 10, 35, .55)',
       }}
     >
-      <strong style={{ fontSize: 20 }}>Xに投稿する</strong>
+      <strong style={{ fontSize: 20 }}>記録を共有する</strong>
+      <div style={{ margin: '16px 0', padding: 14, borderRadius: 12, background: colors.blue + '10',
+        textAlign: 'left', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.5,
+        maxHeight: '26dvh', overflowY: 'auto', userSelect: 'text' }} aria-live="polite">{text}</div>
+      {log.memo?.trim() && (
+        <label style={{ display: 'block', padding: 10, cursor: 'pointer' }}>
+          <input type="checkbox" checked={includeMemo} onChange={event => {
+            setIncludeMemo(event.target.checked);
+            setCopyStatus('');
+          }} /> ひとことメモを含める
+        </label>
+      )}
       {photo ? (
         <>
           <img src={photo.url} alt="投稿用のハットさん" width="128"
@@ -73,15 +94,17 @@ export function XShareDialog({ log, onClose }: Props) {
               画像と投稿文を共有
             </button>
           )}
-          <p style={{ fontSize: 14, lineHeight: 1.6 }}>
-            {canShare && '共有先でXを選びます。手動で添付する場合は、'}
-            画像を保存してからXを開き、保存した画像を添付してください。
-          </p>
-          <a href={photo.url} download={photo.file.name} style={button}>画像を保存</a>
         </>
       ) : !error && <p role="status">画像を準備中…</p>}
       {error && <p role="alert" style={{ color: colors.red }}>{error}</p>}
-      <a href={postUrl} target="_blank" rel="noopener noreferrer" style={button}>投稿文を入れてXを開く</a>
+      <button style={button} onClick={copyText}>投稿文をコピー</button>
+      {copyStatus && <p role="status">{copyStatus}</p>}
+      {photo && <a href={photo.url} download={photo.file.name} style={button}>画像を保存</a>}
+      <p style={{ fontSize: 14, lineHeight: 1.6 }}>
+        {canShare && '共有先は端末のメニューから選べます。'}
+        Xで開くと投稿文が入ります。画像は保存してから添付してください。
+      </p>
+      <a href={postUrl} target="_blank" rel="noopener noreferrer" style={button}>Xで開く</a>
       <button style={{ ...button, border: 'none' }} onClick={onClose}>閉じる</button>
     </dialog>
   );

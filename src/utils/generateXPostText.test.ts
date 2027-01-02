@@ -13,38 +13,21 @@ const baseLog: SaunaLog = {
   updatedAt: '2026-06-06T12:00:00.000Z',
 };
 
-test('選択した項目からX投稿文を生成する', () => {
-  const text = generateXPostText({
-    ...baseLog,
-    setCount: '3',
-    saunaType: 'dry',
-  });
-
-  assert.equal(
-    text,
-    [
-      'サウナ行った。',
-      '今日は🫠 ととのった。',
-      '',
-      '〇〇温泉 / 3セット / ドライサウナ',
-      '',
-      '#サウナ #ととのい',
-    ].join('\n'),
-  );
+test('投稿文の改行と絵文字をそろえ、メモは明示的に選んだときだけ含める', () => {
+  const log = { ...baseLog, setCount: '3', saunaType: 'dry', memo: '  外気浴がよかった\nまた行こう  ' } as const;
+  const body = '今日のサ活は\n〇〇温泉 で\nドライサウナ を 3セット、\n🫠 ととのった！';
+  const tags = '\n\n#サウナ行った #サ活 #ととのい';
+  assert.equal(generateXPostText(log), body + tags);
+  assert.equal(generateXPostText(log, true), body + '\n\n外気浴がよかった\nまた行こう' + tags);
+  assert.equal(generateXPostText(log, false), body + tags);
+  assert.equal(generateXPostText({ ...log, memo: ' ' }, true), body + tags);
 });
 
-test('任意項目が未選択なら施設名だけを詳細行に表示する', () => {
-  const text = generateXPostText(baseLog);
-
-  assert.match(text, /\n〇〇温泉\n/);
-  assert.doesNotMatch(text, /undefined/);
-});
-
-test('メモはX投稿文に含めない', () => {
-  const text = generateXPostText({
-    ...baseLog,
-    memo: '外気浴がよかった',
-  });
-
-  assert.doesNotMatch(text, /外気浴がよかった/);
+test('不明と未選択の項目を省略し、片方だけでも文がつながる', () => {
+  const minimal = '今日のサ活は\n〇〇温泉 で\n🫠 ととのった！\n\n#サウナ行った #サ活 #ととのい';
+  assert.equal(generateXPostText(baseLog), minimal);
+  assert.equal(generateXPostText({ ...baseLog, saunaType: 'unknown', setCount: 'unknown' }), minimal);
+  assert.match(generateXPostText({ ...baseLog, setCount: '5_or_more' }), /\n5セット以上、\n/);
+  assert.match(generateXPostText({ ...baseLog, saunaType: 'home' }), /\n自宅サウナで\n/);
+  assert.match(generateXPostText({ ...baseLog, saunaType: 'private' }), /\nプライベートサウナで\n/);
 });

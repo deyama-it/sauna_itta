@@ -214,7 +214,7 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
       {log.memo ? <Text style={styles.memo}>{log.memo}</Text> : null}
 
       <View style={styles.actions}>
-        {showShare && <XShareDialog log={log} onClose={() => setShowShare(false)} />}
+        {showShare && <XShareDialog key={log.id} log={log} onClose={() => setShowShare(false)} />}
         {actionError ? (
           <Text accessibilityRole="alert" style={styles.actionError}>
             {actionError}
@@ -228,7 +228,7 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
             pressed && styles.buttonPressed,
           ]}
         >
-          <Text style={styles.shareButtonText}>Xに投稿する</Text>
+          <Text style={styles.shareButtonText}>記録を共有する</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"
