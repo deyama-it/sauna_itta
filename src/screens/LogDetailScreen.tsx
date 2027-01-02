@@ -156,6 +156,11 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
     return (
       <View style={styles.centered}>
         <Text style={styles.errorMessage}>{errorMessage ?? 'この記録は見つかりませんでした。'}</Text>
+        {unreadableCount > 0 && (
+          <Text accessibilityRole="alert" style={styles.actionError}>
+            {unreadableCount}件の記録を読み込めませんでした。元のデータは残っています。
+          </Text>
+        )}
         <Pressable
           accessibilityRole="button"
           onPress={() => void loadLog()}

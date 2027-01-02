@@ -50,19 +50,19 @@ async function readHistory(): Promise<History> {
 
   const logs: SaunaLog[] = [];
   const unreadable: unknown[] = [];
-  const parsed = rows.map(parseLog);
   // An edit or deletion cannot safely target a non-unique ID.
   const ids = new Set<string>();
   const duplicates = new Set<string>();
-  for (const log of parsed) {
-    if (!log) continue;
+  for (const log of rows) {
+    if (!nonEmpty(log?.id)) continue;
     if (ids.has(log.id)) duplicates.add(log.id);
     ids.add(log.id);
   }
-  parsed.forEach((log, index) => {
+  for (const row of rows) {
+    const log = parseLog(row);
     if (log && !duplicates.has(log.id)) logs.push(log);
-    else unreadable.push(rows[index]);
-  });
+    else unreadable.push(row);
+  }
   return { logs: sortByNewest(logs), total, unreadable };
 }
 

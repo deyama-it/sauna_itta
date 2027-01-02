@@ -63,8 +63,8 @@ test('既定柄での復元は柄のない記録だけを補完し、再起動�
 for (const legacy of [true, false]) {
   test(`${legacy ? '旧配列' : '現行形式'}の不正要素を保持し、正常な記録だけを操作できる`, async t => {
     const invalid = [
-      null, 1, { ...old, facilityName: null }, { ...old, createdAt: undefined },
-      { ...old, mood: 'invalid' }, { ...old, memo: {} }, { ...old, pattern: 'constructor' },
+      null, 1, { ...old, id: 'bad-facilityName', facilityName: null }, { ...old, id: 'bad-createdAt', createdAt: undefined },
+      { ...old, id: 'bad-mood', mood: 'invalid' }, { ...old, id: 'bad-memo', memo: {} }, { ...old, id: 'bad-pattern', pattern: 'constructor' },
       { ...old, id: 'duplicate' }, { ...old, id: 'duplicate' },
     ];
     const rows = [...invalid, { ...old, date: 'invalid' }];
@@ -105,4 +105,17 @@ test('JSONや累計が壊れていたら既存データを上書きしない', a
     await assert.rejects(restoreProgress('red'));
   }
   assert.equal(write.mock.callCount(), 0);
+});
+
+test('正常な記録と不正な記録のIDが重複したら両方を操作対象から外す', async t => {
+  const rows = [old, { ...old, facilityName: null }];
+  let raw = JSON.stringify(rows);
+  t.mock.method(AsyncStorage, 'getItem', async () => raw);
+  t.mock.method(AsyncStorage, 'setItem', async (_: string, value: string) => { raw = value; });
+
+  assert.deepEqual(await loadHistory(), { logs: [], total: 2, unreadableCount: 2 });
+  await assert.rejects(updateSaunaLog(old.id, input), /見つかりません/);
+  await deleteSaunaLog(old.id);
+  assert.deepEqual(JSON.parse(raw), { logs: rows, total: 2 });
+  assert.equal((await loadHistory()).unreadableCount, 2);
 });
