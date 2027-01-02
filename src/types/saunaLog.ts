@@ -10,6 +10,8 @@ export type SaunaType =
   | 'auto_loyly'
   | 'salt'
   | 'ganbanyoku'
+  | 'private'
+  | 'home'
   | 'unknown';
 
 export type SaunaLog = {

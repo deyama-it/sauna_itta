@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   },
   webPage: {
     flex: 1,
-    maxWidth: 640,
+    maxWidth: 800,
     width: '100%',
   },
 });
