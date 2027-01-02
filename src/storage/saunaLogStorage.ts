@@ -124,18 +124,29 @@ export const createSaunaLog = async (
   return { log: newLog, total: total + 1 };
 };
 
+export class LogConflictError extends Error {}
+
+// Pattern changes can leave updatedAt unchanged.
+const editFields: (keyof SaunaLog)[] = [
+  'createdAt', 'updatedAt', 'date', 'facilityName', 'mood', 'setCount', 'saunaType', 'memo', 'pattern',
+];
+
 export const updateSaunaLog = async (
-  id: string,
+  original: SaunaLog,
   input: SaunaLogInput,
   pattern?: Pattern,
 ): Promise<SaunaLog> => {
   const error = visitDateError(input.date);
   if (error) throw new Error(error);
   const history = await readHistory();
+  const { id } = original;
   const existingLog = history.logs.find((log) => log.id === id);
 
   if (!existingLog) {
-    throw new Error('更新するサウナ記録が見つかりません。');
+    throw new LogConflictError('記録が見つかりません。削除された可能性があるため保存を中止しました。必要な入力内容を控えてからホームに戻ってください。');
+  }
+  if (editFields.some(field => existingLog[field] !== original[field])) {
+    throw new LogConflictError('編集中に記録が変更されたため保存を中止しました。必要な入力内容を控えてから記録を開き直してください。');
   }
 
   const updatedLog: SaunaLog = {

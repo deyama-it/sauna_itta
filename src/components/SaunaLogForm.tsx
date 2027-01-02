@@ -3,6 +3,7 @@ import { HatImage } from '../components/HatImage';
 import { themedStyles, useSettings } from '../components/SettingsProvider';
 import { moodImages } from '../constants/appearance';
 import { VisitDateField } from './VisitDateField';
+import { LogConflictError } from '../storage/saunaLogStorage';
 import { localToday, visitDateError } from '../utils/visitDate';
 import { useState } from 'react';
 import { Picker } from '@react-native-picker/picker';
@@ -93,8 +94,8 @@ export const SaunaLogForm = ({
         saunaType,
         memo: memo.trim() || undefined,
       });
-    } catch {
-      setSubmitError('保存できませんでした。もう一度お試しください。');
+    } catch (error) {
+      setSubmitError(error instanceof LogConflictError ? error.message : '保存できませんでした。もう一度お試しください。');
     } finally {
       setIsSubmitting(false);
     }
@@ -254,7 +255,7 @@ export const SaunaLogForm = ({
         </View>
 
         {submitError ? (
-          <Text style={styles.submitError}>{submitError}</Text>
+          <Text accessibilityRole="alert" style={styles.submitError}>{submitError}</Text>
         ) : null}
 
         <Pressable

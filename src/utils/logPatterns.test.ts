@@ -3,7 +3,7 @@ import { byVisitDate } from './visitDate';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createSaunaLog, deleteSaunaLog, getSaunaLogs, loadHistory, restoreProgress, setLogPatterns, updateSaunaLog } from '../storage/saunaLogStorage';
+import { LogConflictError, createSaunaLog, deleteSaunaLog, getSaunaLogs, loadHistory, restoreProgress, setLogPatterns, updateSaunaLog } from '../storage/saunaLogStorage';
 
 const input = { date: '2020-12-31', facilityName: '湯', mood: 'good' } as const;
 const old = { ...input, id: 'old', createdAt: input.date, updatedAt: input.date };
@@ -26,8 +26,9 @@ test('個別編集では他の柄を維持し、一括変更では日時と累�
   t.mock.method(AsyncStorage, 'getItem', async () => raw);
   t.mock.method(AsyncStorage, 'setItem', async (_: string, value: string) => { raw = value; });
   await setLogPatterns('red');
-  assert.equal((await updateSaunaLog('old', input)).pattern, 'red');
-  await updateSaunaLog('old', input, 'blue');
+  const edited = await updateSaunaLog((await loadHistory()).logs[0], input);
+  assert.equal(edited.pattern, 'red');
+  await updateSaunaLog(edited, input, 'blue');
   const { logs } = await loadHistory();
   assert.deepEqual(logs.map(log => log.pattern), ['blue', 'heart']);
   await setLogPatterns('office', true);
@@ -82,7 +83,7 @@ for (const legacy of [true, false]) {
     assert.deepEqual(facilitySuggestions(history.logs, '湯'), ['湯']);
     const { log } = await createSaunaLog(input);
     assert.deepEqual(byVisitDate(await getSaunaLogs()).map(row => row.id), [log.id, old.id]);
-    await updateSaunaLog(old.id, input);
+    await updateSaunaLog(history.logs[0], input);
     await setLogPatterns('dots', true);
     await deleteSaunaLog(log.id);
     const saved = await loadHistory();
@@ -100,7 +101,7 @@ test('JSONや累計が壊れていたら既存データを上書きしない', a
   const write = t.mock.method(AsyncStorage, 'setItem', async () => {});
   for (raw of ['{', 'null', JSON.stringify({ logs: [old], total: 0 })]) {
     await assert.rejects(createSaunaLog(input));
-    await assert.rejects(updateSaunaLog(old.id, input));
+    await assert.rejects(updateSaunaLog(old, input));
     await assert.rejects(deleteSaunaLog(old.id));
     await assert.rejects(restoreProgress('red'));
   }
@@ -114,8 +115,36 @@ test('正常な記録と不正な記録のIDが重複したら両方を操作対
   t.mock.method(AsyncStorage, 'setItem', async (_: string, value: string) => { raw = value; });
 
   assert.deepEqual(await loadHistory(), { logs: [], total: 2, unreadableCount: 2 });
-  await assert.rejects(updateSaunaLog(old.id, input), /見つかりません/);
+  await assert.rejects(updateSaunaLog(old, input), /見つかりません/);
   await deleteSaunaLog(old.id);
   assert.deepEqual(JSON.parse(raw), { logs: rows, total: 2 });
   assert.equal((await loadHistory()).unreadableCount, 2);
+});
+
+test('編集中の変更・柄の一括変更・削除を検出し、古い内容を書き込まない', async t => {
+  let raw = JSON.stringify([old]);
+  t.mock.method(AsyncStorage, 'getItem', async () => raw);
+  const write = t.mock.method(AsyncStorage, 'setItem', async (_: string, value: string) => { raw = value; });
+  const original = (await loadHistory()).logs[0];
+  const draft = { ...input, memo: '入力中' };
+
+  await setLogPatterns('dots', true);
+  await assert.rejects(updateSaunaLog(original, draft, 'blue'), LogConflictError);
+  assert.equal((await loadHistory()).logs[0].pattern, 'dots');
+  for (const rows of [[{ ...old, memo: '別タブ' }], [{ ...old, updatedAt: '2026-01-01' }], []]) {
+    raw = JSON.stringify(rows);
+    await assert.rejects(updateSaunaLog(original, draft), LogConflictError);
+    assert.equal(raw, JSON.stringify(rows));
+  }
+  assert.equal(write.mock.callCount(), 1);
+});
+
+test('別の記録が更新されても両方の変更を保存する', async t => {
+  let raw = JSON.stringify([old, { ...old, id: 'other' }]);
+  t.mock.method(AsyncStorage, 'getItem', async () => raw);
+  t.mock.method(AsyncStorage, 'setItem', async (_: string, value: string) => { raw = value; });
+  const [first, second] = (await loadHistory()).logs;
+  await updateSaunaLog(second, { ...input, memo: '別タブ' });
+  await updateSaunaLog(first, { ...input, memo: '自分' });
+  assert.deepEqual((await loadHistory()).logs.map(log => log.memo), ['自分', '別タブ']);
 });
