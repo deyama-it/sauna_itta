@@ -1,3 +1,4 @@
+import { codeError } from '../utils/inputLimits';
 import { SettingsIcon } from '../components/SettingsIcon';
 import { useState } from 'react';
 import { unlockedCount, available, goals, progress, redeem } from '../utils/unlocks';
@@ -15,8 +16,12 @@ export function WardrobeScreen() {
   const [message, setMessage] = useState('');
   const [checking, setChecking] = useState(false);
 
+  const invalidCode = codeError(code);
+  const feedback = invalidCode || message;
+  const disabled = checking || saving || !code || !!invalidCode;
+
   async function submit() {
-    if (!code.trim() || checking || saving) return;
+    if (disabled) return;
     setChecking(true);
     setMessage('');
     setCode('');
@@ -80,18 +85,18 @@ export function WardrobeScreen() {
         <TextInput
           accessibilityLabel="秘密のコード"
           autoCapitalize="none" autoCorrect={false} autoComplete="off"
-          placeholder="コードを入力" placeholderTextColor={colors.muted}
+          placeholder="半角英数字30文字まで" placeholderTextColor={colors.muted}
           style={styles.input} value={code} editable={!checking}
           onChangeText={value => { setCode(value); setMessage(''); }}
           onSubmitEditing={submit}
         />
         <Pressable accessibilityRole="button" onPress={submit}
-          disabled={checking || saving || !code.trim()}
-          style={[styles.submit, !code.trim() && styles.dim]}>
+          disabled={disabled}
+          style={[styles.submit, disabled && styles.dim]}>
           <Text style={[styles.label, styles.white]}>解放する</Text>
         </Pressable>
       </View>
-      {!!message && <Text accessibilityRole="alert" style={styles.error}>{message}</Text>}
+      {!!feedback && <Text accessibilityRole="alert" style={styles.error}>{feedback}</Text>}
       <Text style={styles.note}>変更はこのブラウザに自動で保存されます。</Text>
     </ScrollView>
   );
