@@ -24,7 +24,7 @@ import {
   setCountOptions,
 } from '../constants/saunaOptions';
 import type { RootStackParamList } from '../navigation/types';
-import { getSaunaLogs } from '../storage/saunaLogStorage';
+import { loadHistory } from '../storage/saunaLogStorage';
 import type { SaunaLog } from '../types/saunaLog';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
@@ -76,6 +76,7 @@ export const HomeScreen = ({ navigation }: Props) => {
   const logoSize = Math.min(useWindowDimensions().width - 40, 288);
   const [logs, setLogs] = useState<SaunaLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [unreadableCount, setUnreadableCount] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string>();
 
   const loadLogs = useCallback(async () => {
@@ -83,8 +84,12 @@ export const HomeScreen = ({ navigation }: Props) => {
     setErrorMessage(undefined);
 
     try {
-      setLogs(byVisitDate(await getSaunaLogs()));
+      const { logs, unreadableCount } = await loadHistory();
+      setLogs(byVisitDate(logs));
+      setUnreadableCount(unreadableCount);
     } catch {
+      setLogs([]);
+      setUnreadableCount(0);
       setErrorMessage('記録を読み込めませんでした。');
     } finally {
       setIsLoading(false);
@@ -146,6 +151,11 @@ export const HomeScreen = ({ navigation }: Props) => {
               <Text style={styles.addButtonText}>＋ 今日のサウナを記録</Text>
             </Pressable>
             <Text style={styles.sectionTitle}>最近の記録</Text>
+            {unreadableCount > 0 && (
+              <Text accessibilityRole="alert" style={styles.emptyDescription}>
+                {unreadableCount}件の記録を読み込めませんでした。元のデータは残っています。
+              </Text>
+            )}
           </View>
         }
         ListFooterComponent={
@@ -154,7 +164,7 @@ export const HomeScreen = ({ navigation }: Props) => {
         ListEmptyComponent={
           isLoading ? (
             <ActivityIndicator color={colors.blue} size="large" />
-          ) : (
+          ) : unreadableCount ? undefined : (
             <View style={styles.emptyState}>
               <Text style={styles.emptyTitle}>
                 {errorMessage ?? 'まだ記録がありません'}

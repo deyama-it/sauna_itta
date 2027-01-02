@@ -1,4 +1,5 @@
-import type { Pattern } from '../constants/appearance';
+import { patterns, type Pattern } from '../constants/patterns';
+import { moodOptions, saunaTypeOptions, setCountOptions } from '../constants/saunaOptions';
 import { visitDateError } from '../utils/visitDate';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -9,35 +10,77 @@ const STORAGE_KEY = '@sauna-itta/sauna-logs';
 const sortByNewest = (logs: SaunaLog[]): SaunaLog[] =>
   [...logs].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
-const saveSaunaLogs = async (logs: SaunaLog[], total: number): Promise<void> => {
-  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ logs: sortByNewest(logs), total }));
-};
+type History = { logs: SaunaLog[]; total: number; unreadable: unknown[] };
+
+async function saveSaunaLogs({ logs, total, unreadable }: History) {
+  const stored = [...sortByNewest(logs), ...unreadable];
+  await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ logs: stored, total }));
+}
 
 const createId = (): string =>
   `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
-type History = { logs: SaunaLog[]; total: number };
+const nonEmpty = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim().length > 0;
 
-export async function loadHistory(): Promise<History> {
-  const raw = await AsyncStorage.getItem(STORAGE_KEY);
-  const data = raw === null ? [] : JSON.parse(raw);
-  // Legacy arrays become a counted history on the first successful write.
-  if (Array.isArray(data)) return { logs: sortByNewest(data), total: data.length };
-  if (!Array.isArray(data?.logs) || !Number.isSafeInteger(data.total) || data.total < data.logs.length) {
-    throw new Error('保存されたサウナ記録の形式が正しくありません。');
-  }
-  return { logs: sortByNewest(data.logs), total: data.total };
+function parseLog(value: unknown): SaunaLog | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return;
+  const log = value as Record<string, unknown>;
+  // Keep invalid visit dates editable. Older records may lack updatedAt.
+  if (!nonEmpty(log.id) || !nonEmpty(log.createdAt) || !nonEmpty(log.facilityName)
+    || typeof log.date !== 'string'
+    || (log.updatedAt !== undefined && !nonEmpty(log.updatedAt))
+    || !moodOptions.some(option => option.value === log.mood)
+    || (log.memo !== undefined && typeof log.memo !== 'string')
+    || (log.setCount !== undefined && !setCountOptions.some(option => option.value === log.setCount))
+    || (log.saunaType !== undefined && !saunaTypeOptions.some(option => option.value === log.saunaType))
+    || (log.pattern !== undefined && (typeof log.pattern !== 'string' || !Object.hasOwn(patterns, log.pattern)))
+  ) return;
+  return { ...log, updatedAt: log.updatedAt ?? log.createdAt } as SaunaLog;
 }
 
-async function writePatterns({ logs, total }: History, pattern: Pattern, overwrite: boolean) {
+async function readHistory(): Promise<History> {
+  const raw = await AsyncStorage.getItem(STORAGE_KEY);
+  const data = raw === null ? [] : JSON.parse(raw);
+  const rows = Array.isArray(data) ? data : data?.logs;
+  const total = Array.isArray(data) ? data.length : data?.total;
+  if (!Array.isArray(rows) || !Number.isSafeInteger(total) || total < rows.length) {
+    throw new Error('保存されたサウナ記録の形式が正しくありません。');
+  }
+
+  const logs: SaunaLog[] = [];
+  const unreadable: unknown[] = [];
+  // An edit or deletion cannot safely target a non-unique ID.
+  const ids = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const log of rows) {
+    if (!nonEmpty(log?.id)) continue;
+    if (ids.has(log.id)) duplicates.add(log.id);
+    ids.add(log.id);
+  }
+  for (const row of rows) {
+    const log = parseLog(row);
+    if (log && !duplicates.has(log.id)) logs.push(log);
+    else unreadable.push(row);
+  }
+  return { logs: sortByNewest(logs), total, unreadable };
+}
+
+export async function loadHistory() {
+  const { logs, total, unreadable } = await readHistory();
+  return { logs, total, unreadableCount: unreadable.length };
+}
+
+async function writePatterns(history: History, pattern: Pattern, overwrite: boolean) {
+  const { logs } = history;
   const changed = logs.map(log =>
     (overwrite || !log.pattern) && log.pattern !== pattern ? { ...log, pattern } : log);
-  if (changed.some((log, i) => log !== logs[i])) await saveSaunaLogs(changed, total);
+  if (changed.some((log, i) => log !== logs[i])) await saveSaunaLogs({ ...history, logs: changed });
 }
 
 // A failed migration must not undo progress that was successfully read.
 export async function restoreProgress(pattern: Pattern) {
-  const history = await loadHistory();
+  const history = await readHistory();
   try {
     await writePatterns(history, pattern, false);
   } catch {
@@ -48,7 +91,7 @@ export async function restoreProgress(pattern: Pattern) {
 
 export async function setLogPatterns(pattern: Pattern, overwrite = false) {
   // Re-read after the user answers to preserve changes made while the dialog was open.
-  await writePatterns(await loadHistory(), pattern, overwrite);
+  await writePatterns(await readHistory(), pattern, overwrite);
 }
 
 export const getSaunaLogs = async () => (await loadHistory()).logs;
@@ -66,7 +109,8 @@ export const createSaunaLog = async (
 ): Promise<{ log: SaunaLog; total: number }> => {
   const error = visitDateError(input.date);
   if (error) throw new Error(error);
-  const { logs, total } = await loadHistory();
+  const history = await readHistory();
+  const { logs, total } = history;
   const now = new Date().toISOString();
   const newLog: SaunaLog = {
     ...input,
@@ -76,7 +120,7 @@ export const createSaunaLog = async (
     updatedAt: now,
   };
 
-  await saveSaunaLogs([newLog, ...logs], total + 1);
+  await saveSaunaLogs({ ...history, logs: [newLog, ...logs], total: total + 1 });
   return { log: newLog, total: total + 1 };
 };
 
@@ -87,8 +131,8 @@ export const updateSaunaLog = async (
 ): Promise<SaunaLog> => {
   const error = visitDateError(input.date);
   if (error) throw new Error(error);
-  const { logs, total } = await loadHistory();
-  const existingLog = logs.find((log) => log.id === id);
+  const history = await readHistory();
+  const existingLog = history.logs.find((log) => log.id === id);
 
   if (!existingLog) {
     throw new Error('更新するサウナ記録が見つかりません。');
@@ -102,15 +146,15 @@ export const updateSaunaLog = async (
     updatedAt: new Date().toISOString(),
   };
 
-  await saveSaunaLogs(
-    logs.map((log) => (log.id === id ? updatedLog : log)),
-    total,
-  );
+  await saveSaunaLogs({
+    ...history,
+    logs: history.logs.map((log) => (log.id === id ? updatedLog : log)),
+  });
 
   return updatedLog;
 };
 
 export const deleteSaunaLog = async (id: string): Promise<void> => {
-  const { logs, total } = await loadHistory();
-  await saveSaunaLogs(logs.filter((log) => log.id !== id), total);
+  const history = await readHistory();
+  await saveSaunaLogs({ ...history, logs: history.logs.filter((log) => log.id !== id) });
 };

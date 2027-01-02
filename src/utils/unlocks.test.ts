@@ -34,7 +34,7 @@ test('旧配列の移行・再読込・編集・削除・保存失敗では加�
   assert.equal((await loadHistory()).total, 1);
   await updateSaunaLog('old', input);
   await deleteSaunaLog('old');
-  assert.deepEqual(await loadHistory(), { total: 1, logs: [] });
+  assert.deepEqual(await loadHistory(), { unreadableCount: 0, total: 1, logs: [] });
   fail = true;
   await assert.rejects(createSaunaLog(input), /full/);
   assert.equal((await loadHistory()).total, 1);

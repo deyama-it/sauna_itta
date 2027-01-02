@@ -1,3 +1,4 @@
+import type { Pattern } from './patterns';
 import type { ImageSourcePropType } from 'react-native';
 import type { SaunaMood } from '../types/saunaLog';
 
@@ -33,21 +34,7 @@ export const darkColors: Palette = {
   outside: '#081221',
 };
 
-export const patterns = {
-  blue: '定番ブルー',
-  red: 'サウナレッド',
-  dots: '水玉',
-  check: '市松',
-  waves: '青海波',
-  heat: '熱波',
-  oropo: 'サウナ後のアレ',
-  paw: '肉球',
-  spring: '温泉マーク',
-  heart: 'バレンタインレッド',
-  office: '出山IT事務所',
-};
-
-export type Pattern = keyof typeof patterns;
+export { patterns, type Pattern } from './patterns';
 
 export function paletteFor(dark: boolean, pattern: Pattern): Palette {
   const base = dark ? darkColors : colors;
