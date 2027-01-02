@@ -46,3 +46,14 @@ test('柄の補完に失敗しても累計を復元し、再試行で柄だけ�
   assert.deepEqual(await restoreProgress('red'), { total: 30, migrationFailed: false });
   assert.deepEqual(await loadHistory(), { logs: [{ ...old, pattern: 'red' }], total: 30 });
 });
+
+test('既定柄での復元は柄のない記録だけを補完し、再起動後も既存の柄と累計を保つ', async t => {
+  const dressed = { ...old, id: 'two', pattern: 'heart' };
+  let raw = JSON.stringify({ logs: [old, dressed], total: 30 });
+  t.mock.method(AsyncStorage, 'getItem', async () => raw);
+  const write = t.mock.method(AsyncStorage, 'setItem', async (_: string, value: string) => { raw = value; });
+  assert.deepEqual(await restoreProgress('blue'), { total: 30, migrationFailed: false });
+  await restoreProgress('red');
+  assert.equal(write.mock.callCount(), 1);
+  assert.deepEqual(await loadHistory(), { logs: [{ ...old, pattern: 'blue' }, dressed], total: 30 });
+});

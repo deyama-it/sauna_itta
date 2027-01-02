@@ -59,12 +59,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     async function restore() {
-      const saved = await loadSettings().catch(() => {
+      const restored = await loadSettings().catch(() => {
         setError('設定を読み込めなかったため、初期設定で表示しています。');
-        return undefined;
+        return defaults;
       });
       try {
-        const progress = await restoreProgress(saved?.pattern);
+        const progress = await restoreProgress(restored.pattern);
         setTotal(progress.total);
         if (progress.migrationFailed) {
           setError('過去の記録に柄を保存できませんでした。空き容量を確認して再読み込みしてください。');
@@ -72,7 +72,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
       } catch {
         setError('記録を読み込めませんでした。');
       }
-      setSettings(saved ?? defaults);
+      setSettings(restored);
     }
     void restore();
   }, []);

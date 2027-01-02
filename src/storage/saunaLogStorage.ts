@@ -36,14 +36,12 @@ async function writePatterns({ logs, total }: History, pattern: Pattern, overwri
 }
 
 // A failed migration must not undo progress that was successfully read.
-export async function restoreProgress(pattern?: Pattern) {
+export async function restoreProgress(pattern: Pattern) {
   const history = await loadHistory();
-  if (pattern) {
-    try {
-      await writePatterns(history, pattern, false);
-    } catch {
-      return { total: history.total, migrationFailed: true };
-    }
+  try {
+    await writePatterns(history, pattern, false);
+  } catch {
+    return { total: history.total, migrationFailed: true };
   }
   return { total: history.total, migrationFailed: false };
 }
