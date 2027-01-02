@@ -2,8 +2,9 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { paletteFor, type Pattern, type Palette } from '../constants/appearance';
 import { defaults, loadSettings, saveSettings, type Settings } from '../storage/settings';
 
-import { loadHistory } from '../storage/saunaLogStorage';
-import { useColorScheme } from 'react-native';
+import { PatternDialog, type PatternQuestion } from './PatternQuestion';
+import { loadHistory, setLogPatterns } from '../storage/saunaLogStorage';
+import { Platform, useColorScheme } from 'react-native';
 import { isDark } from '../utils/displayMode';
 import { earned } from '../utils/unlocks';
 
@@ -15,6 +16,7 @@ type Context = Settings & {
   reward?: Pattern;
   showReward: (key?: Pattern) => void;
   update: (change: Partial<Settings>) => Promise<boolean>;
+  askPattern: (editing: boolean) => Promise<boolean | undefined>;
   saving: boolean;
   error?: string;
 };
@@ -40,6 +42,15 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
 
+  const [question, setQuestion] = useState<PatternQuestion>();
+  const askPattern = (editing: boolean) => new Promise<boolean | undefined>(resolve => {
+    if (Platform.OS !== 'web') return resolve(false);
+    setQuestion({ editing, answer: apply => {
+      setQuestion(undefined);
+      resolve(apply);
+    } });
+  });
+
   const [total, setTotal] = useState(0);
   const [reward, showReward] = useState<Pattern>();
   const dark = isDark(settings?.mode ?? 'system', useColorScheme());
@@ -47,12 +58,19 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     [dark, settings?.pattern]);
 
   useEffect(() => {
-    loadHistory().then(history => setTotal(n => Math.max(n, history.total)))
-      .catch(() => setError('記録回数を読み込めませんでした。'));
-    loadSettings().then(setSettings).catch(() => {
-      setSettings(defaults);
-      setError('設定を読み込めなかったため、初期設定で表示しています。');
-    });
+    async function restore() {
+      const saved = await loadSettings().catch(() => {
+        setError('設定を読み込めなかったため、初期設定で表示しています。');
+        return undefined;
+      });
+      try {
+        setTotal(saved ? await setLogPatterns(saved.pattern) : (await loadHistory()).total);
+      } catch {
+        setError('記録または柄を復元できませんでした。');
+      }
+      setSettings(saved ?? defaults);
+    }
+    void restore();
   }, []);
 
   if (!settings) return null;
@@ -62,7 +80,22 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     setSaving(true);
     setError(undefined);
     try {
+      let apply = false;
+      if (next.pattern !== settings.pattern && (await loadHistory()).logs.length) {
+        const answer = await askPattern(false);
+        if (answer === undefined) return false;
+        apply = answer;
+        if (!apply) await setLogPatterns(settings.pattern);
+      }
       await saveSettings(next);
+      if (apply) {
+        try {
+          await setLogPatterns(next.pattern, true);
+        } catch (cause) {
+          await saveSettings(settings);
+          throw cause;
+        }
+      }
       setSettings(next);
       return true;
     } catch {
@@ -75,13 +108,14 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   return (
     <SettingsContext.Provider value={{
-      ...settings, dark, colors, update, saving, error, total, reward, showReward,
+      ...settings, dark, colors, update, askPattern, saving, error, total, reward, showReward,
       recorded(count) {
         setTotal(count);
         showReward(earned(count, settings.extras));
       },
     }}>
       {children}
+      {question && <PatternDialog question={question} colors={colors} />}
     </SettingsContext.Provider>
   );
 }

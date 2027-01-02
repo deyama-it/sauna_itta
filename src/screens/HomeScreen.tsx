@@ -63,7 +63,7 @@ const SaunaLogRow = ({
         </Text>
         {details ? <Text style={styles.details}>{details}</Text> : null}
       </View>
-      <HatImage source={moodImages[log.mood]} style={styles.mood} />
+      <HatImage preview={log.pattern} source={moodImages[log.mood]} style={styles.mood} />
     </Pressable>
   );
 };

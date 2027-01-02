@@ -22,7 +22,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'EditLog'>;
 
 export const EditLogScreen = ({ navigation, route }: Props) => {
   const styles = useStyles();
-  const { colors } = useSettings();
+  const { colors, pattern, askPattern } = useSettings();
   const [log, setLog] = useState<SaunaLog>();
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string>();
@@ -78,7 +78,9 @@ export const EditLogScreen = ({ navigation, route }: Props) => {
     <SaunaLogForm
       initialValues={log}
       onSubmit={async (input) => {
-        await updateSaunaLog(route.params.logId, input);
+        const change = log.pattern && log.pattern !== pattern ? await askPattern(true) : false;
+        if (change === undefined) return;
+        await updateSaunaLog(route.params.logId, input, change ? pattern : log.pattern ?? pattern);
         if (Platform.OS === 'web') {
           navigation.popTo('LogDetail', { logId: route.params.logId });
         } else {

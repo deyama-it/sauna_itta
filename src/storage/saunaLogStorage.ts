@@ -1,3 +1,4 @@
+import type { Pattern } from '../constants/appearance';
 import { visitDateError } from '../utils/visitDate';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -26,6 +27,16 @@ export async function loadHistory(): Promise<{ logs: SaunaLog[]; total: number }
   return { logs: sortByNewest(data.logs), total: data.total };
 }
 
+// Backfill legacy records once. Re-read after the user answers to avoid
+// overwriting additions or deletions made while the dialog was open.
+export async function setLogPatterns(pattern: Pattern, overwrite = false) {
+  const { logs, total } = await loadHistory();
+  const changed = logs.map(log =>
+    (overwrite || !log.pattern) && log.pattern !== pattern ? { ...log, pattern } : log);
+  if (changed.some((log, i) => log !== logs[i])) await saveSaunaLogs(changed, total);
+  return total;
+}
+
 export const getSaunaLogs = async () => (await loadHistory()).logs;
 
 export const getSaunaLogById = async (
@@ -37,6 +48,7 @@ export const getSaunaLogById = async (
 
 export const createSaunaLog = async (
   input: SaunaLogInput,
+  pattern: Pattern = 'blue',
 ): Promise<{ log: SaunaLog; total: number }> => {
   const error = visitDateError(input.date);
   if (error) throw new Error(error);
@@ -44,6 +56,7 @@ export const createSaunaLog = async (
   const now = new Date().toISOString();
   const newLog: SaunaLog = {
     ...input,
+    pattern,
     id: createId(),
     createdAt: now,
     updatedAt: now,
@@ -56,6 +69,7 @@ export const createSaunaLog = async (
 export const updateSaunaLog = async (
   id: string,
   input: SaunaLogInput,
+  pattern?: Pattern,
 ): Promise<SaunaLog> => {
   const error = visitDateError(input.date);
   if (error) throw new Error(error);
@@ -69,6 +83,7 @@ export const updateSaunaLog = async (
   const updatedLog: SaunaLog = {
     ...existingLog,
     ...input,
+    pattern: pattern ?? existingLog.pattern,
     id,
     updatedAt: new Date().toISOString(),
   };

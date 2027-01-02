@@ -7,7 +7,8 @@ import { useSettings } from './SettingsProvider';
 type Props = { log: SaunaLog; onClose: () => void };
 
 export function XShareDialog({ log, onClose }: Props) {
-  const { colors, pattern } = useSettings();
+  const { colors, pattern: currentPattern } = useSettings();
+  const pattern = log.pattern ?? currentPattern;
   const dialog = useRef<HTMLDialogElement>(null);
   const [photo, setPhoto] = useState<{ file: File; url: string }>();
   const [error, setError] = useState('');
@@ -73,8 +74,13 @@ export function XShareDialog({ log, onClose }: Props) {
         boxShadow: '0 0 0 100vmax rgba(0, 10, 35, .55)',
       }}
     >
-      <strong style={{ fontSize: 20 }}>記録を共有する</strong>
-      <div style={{ margin: '16px 0', padding: 14, borderRadius: 12, background: colors.blue + '10',
+      <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <strong style={{ fontSize: 20 }}>記録を共有する</strong>
+        <button aria-label="閉じる" onClick={onClose}
+          style={{ cursor: 'pointer', color: colors.ink, background: 'transparent',
+            border: 'none', width: 44, height: 44, fontSize: 26 }}>×</button>
+      </header>
+      <div style={{ margin: '8px 0', padding: 14, borderRadius: 12, background: colors.blue + '10',
         textAlign: 'left', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', lineHeight: 1.5,
         maxHeight: '26dvh', overflowY: 'auto', userSelect: 'text' }} aria-live="polite">{text}</div>
       {log.memo?.trim() && (
@@ -87,8 +93,8 @@ export function XShareDialog({ log, onClose }: Props) {
       )}
       {photo ? (
         <>
-          <img src={photo.url} alt="投稿用のハットさん" width="128"
-            style={{ display: 'block', margin: '14px auto', borderRadius: 14 }} />
+          <img src={photo.url} alt="投稿用のハットさん" width="104"
+            style={{ display: 'block', margin: '6px auto', borderRadius: 14 }} />
           {canShare && (
             <button style={{ ...button, background: colors.fill, color: 'white' }} onClick={share}>
               画像と投稿文を共有
@@ -105,7 +111,6 @@ export function XShareDialog({ log, onClose }: Props) {
         Xで開くと投稿文が入ります。画像は保存してから添付してください。
       </p>
       <a href={postUrl} target="_blank" rel="noopener noreferrer" style={button}>Xで開く</a>
-      <button style={{ ...button, border: 'none' }} onClick={onClose}>閉じる</button>
     </dialog>
   );
 }
