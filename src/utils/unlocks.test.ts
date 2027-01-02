@@ -32,7 +32,7 @@ test('旧配列の移行・再読込・編集・削除・保存失敗では加�
     raw = value;
   });
   assert.equal((await loadHistory()).total, 1);
-  await updateSaunaLog('old', input);
+  await updateSaunaLog((await loadHistory()).logs[0], input);
   await deleteSaunaLog('old');
   assert.deepEqual(await loadHistory(), { unreadableCount: 0, total: 1, logs: [] });
   fail = true;

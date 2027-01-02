@@ -50,7 +50,7 @@ test('不正な追加・編集は保存先に書き込まない', async t => {
   for (const date of ['2026-04-31', '9999-12-31']) {
     const input = { date, facilityName: '湯', mood: 'good' as const };
     await assert.rejects(createSaunaLog(input), /日付/);
-    await assert.rejects(updateSaunaLog('old', input), /日付/);
+    await assert.rejects(updateSaunaLog({ ...input, id: 'old', createdAt: date, updatedAt: date }, input), /日付/);
   }
   assert.equal(write.mock.callCount(), 0);
 });

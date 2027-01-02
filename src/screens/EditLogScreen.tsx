@@ -80,7 +80,7 @@ export const EditLogScreen = ({ navigation, route }: Props) => {
       onSubmit={async (input) => {
         const change = log.pattern && log.pattern !== pattern ? await askPattern(true) : false;
         if (change === undefined) return;
-        await updateSaunaLog(route.params.logId, input, change ? pattern : log.pattern ?? pattern);
+        await updateSaunaLog(log, input, change ? pattern : log.pattern ?? pattern);
         if (Platform.OS === 'web') {
           navigation.popTo('LogDetail', { logId: route.params.logId });
         } else {
