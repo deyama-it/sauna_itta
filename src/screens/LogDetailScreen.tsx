@@ -36,7 +36,7 @@ type Props = NativeStackScreenProps<RootStackParamList, 'LogDetail'>;
 
 export const LogDetailScreen = ({ navigation, route }: Props) => {
   const styles = useStyles();
-  const { colors } = useSettings();
+  const { colors, pattern } = useSettings();
   const [logs, setLogs] = useState<SaunaLog[]>([]);
   const index = logs.findIndex((item) => item.id === route.params.logId);
   const log = logs[index];
@@ -77,7 +77,7 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
   useFocusEffect(
     useCallback(() => {
       void loadLog();
-    }, [loadLog]),
+    }, [loadLog, pattern]),
   );
 
   const deleteLog = async () => {
@@ -209,12 +209,12 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
         <Text style={styles.visits}>通算{visits}回行きました！</Text>
       )}
       <Text style={styles.mood}>{mood?.label}</Text>
-      <HatImage style={styles.illustration} source={moodImages[log.mood]} />
+      <HatImage preview={log.pattern} style={styles.illustration} source={moodImages[log.mood]} />
       {details ? <Text style={styles.details}>{details}</Text> : null}
       {log.memo ? <Text style={styles.memo}>{log.memo}</Text> : null}
 
       <View style={styles.actions}>
-        {showShare && <XShareDialog log={log} onClose={() => setShowShare(false)} />}
+        {showShare && <XShareDialog key={log.id} log={log} onClose={() => setShowShare(false)} />}
         {actionError ? (
           <Text accessibilityRole="alert" style={styles.actionError}>
             {actionError}
@@ -228,7 +228,7 @@ export const LogDetailScreen = ({ navigation, route }: Props) => {
             pressed && styles.buttonPressed,
           ]}
         >
-          <Text style={styles.shareButtonText}>Xに投稿する</Text>
+          <Text style={styles.shareButtonText}>記録を共有する</Text>
         </Pressable>
         <Pressable
           accessibilityRole="button"

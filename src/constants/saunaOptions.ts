@@ -35,5 +35,7 @@ export const saunaTypeOptions: ReadonlyArray<{
   { value: 'auto_loyly', label: 'オートロウリュ' },
   { value: 'salt', label: '塩サウナ' },
   { value: 'ganbanyoku', label: '岩盤浴' },
+  { value: 'private', label: 'プライベートサウナ' },
+  { value: 'home', label: '自宅サウナ' },
   { value: 'unknown', label: 'よくわからん' },
 ];

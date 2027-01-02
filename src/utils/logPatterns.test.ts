@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createSaunaLog, loadHistory, restoreProgress, setLogPatterns, updateSaunaLog } from '../storage/saunaLogStorage';
+
+const input = { date: '2020-12-31', facilityName: '湯', mood: 'good' } as const;
+const old = { ...input, id: 'old', createdAt: input.date, updatedAt: input.date };
+
+test('旧配列の柄は初回だけ補完し、新規保存時は現在の柄を記録する', async t => {
+  let raw = JSON.stringify([old]);
+  t.mock.method(AsyncStorage, 'getItem', async () => raw);
+  const write = t.mock.method(AsyncStorage, 'setItem', async (_: string, value: string) => { raw = value; });
+  await restoreProgress('red');
+  await setLogPatterns('blue');
+  assert.equal(write.mock.callCount(), 1);
+  assert.deepEqual(await loadHistory(), { logs: [{ ...old, pattern: 'red' }], total: 1 });
+  const { log, total } = await createSaunaLog(input, 'dots');
+  assert.equal(total, 2);
+  assert.equal(log.pattern, 'dots');
+});
+
+test('個別編集では他の柄を維持し、一括変更では日時と累計を維持する', async t => {
+  let raw = JSON.stringify({ logs: [old, { ...old, id: 'two', pattern: 'heart' }], total: 30 });
+  t.mock.method(AsyncStorage, 'getItem', async () => raw);
+  t.mock.method(AsyncStorage, 'setItem', async (_: string, value: string) => { raw = value; });
+  await setLogPatterns('red');
+  assert.equal((await updateSaunaLog('old', input)).pattern, 'red');
+  await updateSaunaLog('old', input, 'blue');
+  const { logs } = await loadHistory();
+  assert.deepEqual(logs.map(log => log.pattern), ['blue', 'heart']);
+  await setLogPatterns('office', true);
+  assert.deepEqual(await loadHistory(), { total: 30, logs: logs.map(log => ({ ...log, pattern: 'office' })) });
+});
+
+test('柄の補完に失敗しても累計を復元し、再試行で柄だけを補完する', async t => {
+  let raw = JSON.stringify({ logs: [old], total: 30 });
+  let full = true;
+  t.mock.method(AsyncStorage, 'getItem', async () => raw);
+  t.mock.method(AsyncStorage, 'setItem', async (_: string, value: string) => {
+    if (full) throw new Error('QuotaExceededError');
+    raw = value;
+  });
+  assert.deepEqual(await restoreProgress('red'), { total: 30, migrationFailed: true });
+  assert.deepEqual(await loadHistory(), { logs: [old], total: 30 });
+  full = false;
+  assert.deepEqual(await restoreProgress('red'), { total: 30, migrationFailed: false });
+  assert.deepEqual(await loadHistory(), { logs: [{ ...old, pattern: 'red' }], total: 30 });
+});
+
+test('既定柄での復元は柄のない記録だけを補完し、再起動後も既存の柄と累計を保つ', async t => {
+  const dressed = { ...old, id: 'two', pattern: 'heart' };
+  let raw = JSON.stringify({ logs: [old, dressed], total: 30 });
+  t.mock.method(AsyncStorage, 'getItem', async () => raw);
+  const write = t.mock.method(AsyncStorage, 'setItem', async (_: string, value: string) => { raw = value; });
+  assert.deepEqual(await restoreProgress('blue'), { total: 30, migrationFailed: false });
+  await restoreProgress('red');
+  assert.equal(write.mock.callCount(), 1);
+  assert.deepEqual(await loadHistory(), { logs: [{ ...old, pattern: 'blue' }, dressed], total: 30 });
+});

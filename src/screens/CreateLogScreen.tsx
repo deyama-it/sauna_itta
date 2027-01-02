@@ -8,11 +8,11 @@ import { createSaunaLog } from '../storage/saunaLogStorage';
 type Props = NativeStackScreenProps<RootStackParamList, 'CreateLog'>;
 
 export const CreateLogScreen = ({ navigation }: Props) => {
-  const { recorded } = useSettings();
+  const { recorded, pattern } = useSettings();
   return (
     <SaunaLogForm
       onSubmit={async (input) => {
-        const { log, total } = await createSaunaLog(input);
+        const { log, total } = await createSaunaLog(input, pattern);
         navigation.replace('LogDetail', { logId: log.id });
         recorded(total);
       }}

@@ -13,8 +13,8 @@
 | 記録データ | [型](../src/types/saunaLog.ts)、[選択肢](../src/constants/saunaOptions.ts)、[保存処理](../src/storage/saunaLogStorage.ts) | フォーム入力と保存済み記録の違い、既存データの互換性 |
 | 日付 | [displayDate](../src/utils/displayDate.ts)、[visitDate](../src/utils/visitDate.ts)、[VisitDateField](../src/components/VisitDateField.tsx) | 端末上の今日と保存日時を区別。旧データの文字列も表示 |
 | 施設名候補 | [FacilityField](../src/components/FacilityField.tsx)、[候補抽出](../src/utils/facilitySuggestions.ts) | 部分一致、重複除去、最新5件。詳細の通算回数は完全一致で集計 |
-| Web画像共有 | [XShareDialog](../src/components/XShareDialog.tsx)、[PNG生成](../src/utils/shareImage.ts) | Web Share APIと手動添付、現在の柄、メモ除外。ネイティブはShareで文面を共有 |
-| 投稿文 | [generateXPostText](../src/utils/generateXPostText.ts)、[テスト](../src/utils/generateXPostText.test.ts) | 改行、絵文字、任意項目の省略、メモの除外 |
+| Web画像共有 | [XShareDialog](../src/components/XShareDialog.tsx)、[PNG生成](../src/utils/shareImage.ts) | Web Share APIと手動添付、記録ごとの柄、メモの都度選択。ネイティブはShareで文面を共有 |
+| 投稿文 | [generateXPostText](../src/utils/generateXPostText.ts)、[テスト](../src/utils/generateXPostText.test.ts) | 改行、絵文字、任意項目の省略、メモの初期除外と明示選択 |
 | 設定 | [SettingsScreen](../src/screens/SettingsScreen.tsx)、[WardrobeScreen](../src/screens/WardrobeScreen.tsx)、[SettingsProvider](../src/components/SettingsProvider.tsx)、[設定保存](../src/storage/settings.ts) | 起動時の復元、変更の即時反映、保存失敗時の復帰 |
 | 配色・イラスト | [appearance](../src/constants/appearance.ts)、[HatImage](../src/components/HatImage.tsx)、[hatPattern](../src/utils/hatPattern.ts) | 共通配色、透過PNG、Webでの模様の描画、標準画像への切り替え |
 
